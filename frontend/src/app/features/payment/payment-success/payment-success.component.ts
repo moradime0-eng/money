@@ -9,6 +9,8 @@ export interface PaymentDetail {
   finalAmount: number;
   paidAt: string;
   status: string;
+  /** شناسه پیگیری درگاه (referenceId) */
+  gatewayRefId?: string;
   courses?: { title: string }[];
 }
 
@@ -29,9 +31,13 @@ export class PaymentSuccessComponent implements OnInit, OnDestroy {
   paymentDetails: PaymentDetail | null = null;
   viewState: ViewState = 'loading';
   copiedField: string | null = null;
+  /** RefId ارسالشده از درگاه در query string — حتی اگر جزئیات پرداخت لود نشود */
+  refIdFromQuery = '';
 
   ngOnInit(): void {
-    const paymentId = this.route.snapshot.queryParamMap.get('paymentId');
+    const query = this.route.snapshot.queryParamMap;
+    const paymentId = query.get('paymentId');
+    this.refIdFromQuery = query.get('refId') ?? '';
 
     if (!paymentId) {
       this.viewState = 'no-data';
@@ -55,6 +61,11 @@ export class PaymentSuccessComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /** شناسه پیگیری: اولویت با داده تأییدشده سرور، سپس query */
+  get trackingId(): string {
+    return this.paymentDetails?.gatewayRefId || this.refIdFromQuery || '';
   }
 
   copyToClipboard(value: string, field: string): void {

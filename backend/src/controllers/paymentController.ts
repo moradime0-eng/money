@@ -60,6 +60,71 @@ export function paymentLog(action: string, data: Record<string, any>): void {
   console.log(`[PAYMENT] ${action} | ${parts} | ${new Date().toISOString()}`);
 }
 
+// ==================== Frontend result redirects ====================
+/**
+ * پارامترهای بازگشت به فرانتاند — مستندات NikPal:
+ *   /payment/result?status=PAID&refId=...&orderId=...&paymentId=...
+ * تمام مقادیر با URLSearchParams encode میشوند (جلوگیری از تزریق query).
+ * وضعیت/مبلغ صرفاً برای نمایش است؛ تصمیم نهایی فقط سمت سرور گرفته شده است.
+ */
+interface FrontendRedirectParams {
+  status?: string;
+  paymentId?: string;
+  orderId?: string;
+  refId?: string;
+  error?: string;
+  amount?: number;
+}
+
+function paymentRedirectParams(
+  payment: any,
+  extra: FrontendRedirectParams = {},
+): FrontendRedirectParams {
+  return {
+    ...(payment?._id ? { paymentId: String(payment._id) } : {}),
+    ...(payment?.orderNumber ? { orderId: String(payment.orderNumber) } : {}),
+    ...(typeof payment?.finalAmount === 'number' ? { amount: payment.finalAmount } : {}),
+    ...extra,
+  };
+}
+
+/**
+ * صفحه واحد نتیجه (`FRONTEND_PAYMENT_RESULT_URL`) در اولویت است؛ اگر پیکربندی
+ * قدیمی باشد (فقط success/failure)، همان مبنا حفظ میشود تا لینکهای از پیش
+ * صادرشده و تستهای موجود نشکنند.
+ */
+export function buildFrontendResultUrl(
+  kind: 'success' | 'failure',
+  params: FrontendRedirectParams,
+): string {
+  const base =
+    nikpalConfig.frontendResultUrl ||
+    (kind === 'success'
+      ? nikpalConfig.frontendSuccessUrl
+      : nikpalConfig.frontendFailureUrl) ||
+    `${nikpalConfig.frontendUrl || 'http://localhost:4200'}/payment/result`;
+
+  const query = new URLSearchParams();
+  if (params.status) query.set('status', params.status);
+  if (params.paymentId) query.set('paymentId', params.paymentId);
+  if (params.orderId) query.set('orderId', params.orderId);
+  if (params.refId) query.set('refId', params.refId);
+  if (params.amount !== undefined) query.set('amount', String(params.amount));
+  if (params.error) query.set('error', params.error);
+
+  const separator = base.includes('?') ? '&' : '?';
+  const queryString = query.toString();
+  return queryString ? `${base}${separator}${queryString}` : base;
+}
+
+function redirectToResult(
+  res: Response,
+  kind: 'success' | 'failure',
+  params: FrontendRedirectParams,
+): void {
+  res.redirect(buildFrontendResultUrl(kind, params));
+}
+
 /**
  * ⚠️ FIX CRITICAL — تشخیص «ردِ صریحِ درگاه» از «خطای موقت شبکه/سرور».
  *
@@ -180,6 +245,12 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
   // [MULTI-TENANT-DISABLED] const tenantId = req.tenantId!;
 
   const { courseIds, courseId, couponCode, paymentMethod } = req.body;
+
+  // فقط NikPal درگاه فعال است؛ رکوردهای zarinpal صرفاً متعلق به گذشتهاند
+  if (paymentMethod === 'zarinpal') {
+    throw ApiError.badRequest('درگاه زرینپال غیرفعال است؛ لطفاً از درگاه NikPal استفاده کنید');
+  }
+
   const targetCourseIds: string[] = courseId
     ? [courseId]
     : courseIds && Array.isArray(courseIds) && courseIds.length > 0
@@ -800,8 +871,10 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
     paymentLog('NIKPAL_REQUEST_FAILED', {
       userId,
       courseId: targetCourseIds.join(','),
+      orderNumber: payment.orderNumber,
       amount: payment.finalAmount,
       error: error instanceof Error ? error.message : String(error),
+      errorCode: error instanceof NikpalError ? error.errorCode : undefined,
     });
 
     if (error instanceof NikpalError) {
@@ -811,7 +884,14 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
       // خطای درگاه را با 502 (Bad Gateway) برگردان تا از لاگاوت جعلی جلوگیری شود.
       const clientStatus =
         error.statusCode === 401 || error.statusCode === 403 ? 502 : error.statusCode;
-      return ApiResponse.error(res, error.message, clientStatus);
+      // کد خطا (INVALID_AMOUNT / UNAUTHENTICATED / PAYMENT_CREATE_FAILED / ...)
+      // برای نمایش پیام مناسب در فرانتاند ارسال میشود — بدون کلید API یا جزئیات حساس.
+      return ApiResponse.error(
+        res,
+        error.message,
+        clientStatus,
+        error.errorCode ? { code: error.errorCode } : undefined,
+      );
     }
     return ApiResponse.error(res, 'خطا در اتصال به درگاه پرداخت', 500);
   }
@@ -854,6 +934,8 @@ export const finalizeGatewayPayment = async (
   gatewayAmountRial?: number,
 ): Promise<void> => {
   const session = await mongoose.startSession();
+  // جلوگیری از ارسال دوبارهی اعلانها وقتی پرداخت قبلاً نهایی شده است
+  let alreadyProcessed = false;
   try {
     await session.withTransaction(async () => {
       // ✅ FIX H5: تطبیق مبلغ درگاه (ریال) با مبلغ سفارش (تومان) — فقط همین‌جا،
@@ -865,12 +947,47 @@ export const finalizeGatewayPayment = async (
         throw new GatewayAmountMismatchError(payment.finalAmount, gatewayAmountRial);
       }
 
+      // 🔒 Idempotency اتمیک: فقط یکی از درخواستهای همزمان (callback تکراری،
+      // verify دستی، job تطبیق) میتواند سند PENDING/FAILED را بگیرد و SUCCESS
+      // کند. اگر قبلاً نهایی شده باشد، هیچ ثبتنام / واریز سهم مدرس / مصرف
+      // کوپن / خالیکردن سبد دوباره اجرا نمیشود.
+      const now = new Date();
+      const claimed = await Payment.findOneAndUpdate(
+        {
+          _id: payment._id,
+          status: { $in: [PaymentStatus.PENDING, PaymentStatus.FAILED] },
+        },
+        {
+          $set: {
+            status: PaymentStatus.SUCCESS,
+            gatewayRefId: referenceId ? String(referenceId) : payment.gatewayRefId || '',
+            callbackStatus: 'PAID',
+            verifiedAt: now,
+            paidAt: payment.paidAt || now,
+          },
+          $unset: { failureReason: '', lastVerifyError: '' },
+        },
+        { new: true, session },
+      );
+
+      if (!claimed) {
+        // پرداخت قبلاً نهایی شده → خروج بیخطر (همه چیز داخل تراکنش قبل انجام شده)
+        alreadyProcessed = true;
+        payment.status = PaymentStatus.SUCCESS;
+        payment.callbackStatus = 'PAID';
+        paymentLog('FINALIZE_ALREADY_PROCESSED', {
+          paymentId: payment._id,
+          gatewayPaymentId: payment.gatewayAuthority,
+        });
+        return;
+      }
+
+      // هماهنگسازی داکیومنت درون حافظه با نتیجهی تراکنش (بدون save اضافی)
       payment.status = PaymentStatus.SUCCESS;
-      payment.gatewayRefId = referenceId ? String(referenceId) : payment.gatewayRefId || '';
+      payment.gatewayRefId = claimed.gatewayRefId;
       payment.callbackStatus = 'PAID';
-      payment.verifiedAt = new Date();
-      payment.paidAt = new Date();
-      await payment.save({ session });
+      payment.verifiedAt = claimed.verifiedAt;
+      payment.paidAt = claimed.paidAt;
 
       if (payment.paymentMethod === 'wallet-topup') {
         // ⚠️ شارژ کیف پول: به‌جای صدور ثبت‌نام — آیتم‌ها خالی‌اند، کوپنی در کار
@@ -952,6 +1069,9 @@ export const finalizeGatewayPayment = async (
       }
     });
 
+    // پرداخت تکراری: تراکنش بالا چیزی تغییر نداده → اعلانی هم ارسال نمیشود
+    if (alreadyProcessed) return;
+
     // اعلان‌ها بعد از کامیت — خطای نوتیفیکیشن نباید عملیات را متوقف کند
     try {
       const courses = await Course.find({ _id: { $in: payment.items.map((i: any) => i.course) } });
@@ -1031,39 +1151,61 @@ export const callbackPayment = asyncHandler(async (req: Request, res: Response) 
 
     paymentLog('CALLBACK_RECEIVED', { paymentId, orderId, status, refId });
 
-    // ۱. اعتبارسنجی پارامترها
+    // ۱. اعتبارسنجی پارامترهای بازگشت (مستندات: paymentId/orderId/status/refId)
     if (!paymentId || !status) {
-      return res.redirect(`${nikpalConfig.frontendFailureUrl}?error=INVALID_CALLBACK`);
+      return redirectToResult(res, 'failure', { status: 'INVALID', error: 'INVALID_CALLBACK' });
     }
 
     // ۲. پیدا کردن پرداخت (gatewayAuthority = NikPal paymentId)
     const payment = await Payment.findOne({ gatewayAuthority: paymentId });
     if (!payment) {
       paymentLog('CALLBACK_PAYMENT_NOT_FOUND', { paymentId });
-      return res.redirect(`${nikpalConfig.frontendFailureUrl}?error=PAYMENT_NOT_FOUND`);
+      return redirectToResult(res, 'failure', {
+        status: 'FAILED',
+        error: 'PAYMENT_NOT_FOUND',
+        orderId,
+        refId,
+      });
     }
 
-    // ۳. Idempotency: اگر قبلاً موفق شده
+    /** تمام ریدایرکتهای این هندلر اطلاعات تراکنش را همراه میبرند */
+    const resultParams = (extra: FrontendRedirectParams = {}): FrontendRedirectParams =>
+      paymentRedirectParams(payment, { refId, ...extra });
+    const fail = (error: string, extra: FrontendRedirectParams = {}): void =>
+      redirectToResult(res, 'failure', resultParams({ status: status || 'FAILED', error, ...extra }));
+    const succeed = (referenceId?: string): void =>
+      redirectToResult(res, 'success', resultParams({
+        status: 'PAID',
+        refId: referenceId || refId || payment.gatewayRefId,
+      }));
+
+    // 🔒 ورودی مرورگر قابل جعل است؛ `orderId` فقط برای عیبیابی لاگ میشود و
+    // ملاک تطبیق، شناسه پرداخت ذخیرهشده سرور + پاسخ Verify است.
+    if (orderId && orderId !== payment.orderNumber) {
+      paymentLog('CALLBACK_ORDER_ID_MISMATCH', {
+        paymentId,
+        dbPaymentId: payment._id,
+        callbackOrderId: orderId,
+        expectedOrderId: payment.orderNumber,
+      });
+    }
+
+    // ۳. Idempotency: اگر قبلاً موفق شده، فقط نتیجه نمایش داده میشود
     if (payment.status === PaymentStatus.SUCCESS) {
       paymentLog('CALLBACK_ALREADY_VERIFIED', { paymentId, dbPaymentId: payment._id });
-      return res.redirect(`${nikpalConfig.frontendSuccessUrl}?paymentId=${payment._id}`);
+      return succeed(payment.gatewayRefId);
     }
 
-    // ۴. اگر وضعیت نهایی دیگر (failed/expired/reversed)
+    // ۴. وضعیت نهایی دیگر (failed/expired/reversed)
     if (payment.status !== PaymentStatus.PENDING) {
       paymentLog('CALLBACK_INVALID_STATUS', { paymentId, status: payment.status });
-      return res.redirect(
-        `${nikpalConfig.frontendFailureUrl}?paymentId=${payment._id}&error=ALREADY_PROCESSED`,
-      );
+      return fail('ALREADY_PROCESSED', { status: String(payment.status).toUpperCase() });
     }
 
     payment.callbackStatus = status;
 
-    // ۵. بررسی وضعیت callback (هنوز مدرک نهایی نیست)
-    // 🔒 وضعیت «نهاییِ» ناموفق باید فقط با استعلام API قطعی شود؛ ورودی مرورگر قابل جعل است
+    // ۵. وضعیت ناموفق callback: فقط استعلام/تأیید سروربهسرور مدرک نهایی است
     if (status !== 'PAID') {
-      // ⚠️ FIX CRITICAL: خطای موقتِ استعلام/verify نباید پرداخت را برای همیشه FAILED کند —
-      // فقط ردِ صریحِ درگاه (NikpalError 4xx) یا پاسخ صریحِ غیر از PAID → FAILED.
       let statusCheck;
       try {
         statusCheck = await nikpalService.getPaymentStatus(paymentId);
@@ -1076,6 +1218,7 @@ export const callbackPayment = asyncHandler(async (req: Request, res: Response) 
             paymentId,
             dbPaymentId: payment._id,
             error: statusError.message,
+            errorCode: statusError.errorCode,
           });
         } else {
           // خطای موقت شبکه/سرور — PENDING بماند تا verify مجدد ممکن باشد
@@ -1088,20 +1231,17 @@ export const callbackPayment = asyncHandler(async (req: Request, res: Response) 
             verifyAttemptCount: payment.verifyAttemptCount,
           });
         }
-        return res.redirect(
-          `${nikpalConfig.frontendFailureUrl}?paymentId=${payment._id}&error=VERIFY_FAILED`,
-        );
+        return fail('VERIFY_FAILED');
       }
 
       payment.callbackStatus = statusCheck.status;
 
       if (statusCheck.status === 'PAID') {
-        // درگاه می‌گوید پرداخت شده — همان مسیر verify را طی کن
+        // درگاه میگوید پرداخت شده — حتماً Verify نهایی اجرا میشود
         let verifyResult: GatewayVerifyResult;
         try {
           verifyResult = await nikpalService.verifyPayment(paymentId);
         } catch (verifyError) {
-          // ⚠️ FIX CRITICAL: خطای موقتِ verify → PENDING بماند؛ ردِ صریحِ درگاه → FAILED
           if (isExplicitGatewayRejection(verifyError)) {
             payment.status = PaymentStatus.FAILED;
             payment.failureReason = `Verify rejected by gateway: ${verifyError.message}`;
@@ -1110,6 +1250,7 @@ export const callbackPayment = asyncHandler(async (req: Request, res: Response) 
               paymentId,
               dbPaymentId: payment._id,
               error: verifyError.message,
+              errorCode: verifyError.errorCode,
             });
           } else {
             recordVerifyFailure(payment, verifyError);
@@ -1121,63 +1262,48 @@ export const callbackPayment = asyncHandler(async (req: Request, res: Response) 
               verifyAttemptCount: payment.verifyAttemptCount,
             });
           }
-          return res.redirect(
-            `${nikpalConfig.frontendFailureUrl}?paymentId=${payment._id}&error=VERIFY_FAILED`,
-          );
+          return fail('VERIFY_FAILED');
         }
 
         if (verifyResult.status === 'PAID') {
-          // تراکنش DB — خطا در آن نباید status را FAILED کند (پول برداشت شده!)
           try {
             await finalizeGatewayPayment(payment, verifyResult.referenceId || refId, verifyResult.amount);
           } catch (finalizeError) {
-            // ✅ FIX H5: اختلاف مبلغ → ردِ قطعی با کد اختصاصی
             if (finalizeError instanceof GatewayAmountMismatchError) {
-              return res.redirect(
-                `${nikpalConfig.frontendFailureUrl}?paymentId=${payment._id}&error=AMOUNT_MISMATCH`,
-              );
+              return fail('AMOUNT_MISMATCH');
             }
-            // finalizeGatewayPayment خودش PENDING را حفظ می‌کند و لاگ می‌زند
-            return res.redirect(
-              `${nikpalConfig.frontendFailureUrl}?paymentId=${payment._id}&error=DB_ERROR`,
-            );
+            // finalizeGatewayPayment خودش PENDING را حفظ میکند و لاگ میزند
+            return fail('DB_ERROR');
           }
           paymentLog('VERIFY_SUCCESS_AFTER_STATUS_CHECK', {
             paymentId,
             dbPaymentId: payment._id,
             refId: verifyResult.referenceId,
           });
-          return res.redirect(`${nikpalConfig.frontendSuccessUrl}?paymentId=${payment._id}`);
+          return succeed(verifyResult.referenceId);
         }
 
-        // درگاه صریحاً verify را با وضعیتی غیر از PAID برگرداند → ردِ قطعی
+        // درگاه صریحاً verify را با وضعیتی غیر از PAID برگرداند → رد قطعی
         payment.status = PaymentStatus.FAILED;
         payment.failureReason = `Verify status: ${verifyResult.status}`;
         await payment.save();
         paymentLog('VERIFY_NOT_PAID', { paymentId, verifyStatus: verifyResult.status });
-        return res.redirect(
-          `${nikpalConfig.frontendFailureUrl}?paymentId=${payment._id}&error=VERIFY_NOT_PAID`,
-        );
+        return fail('VERIFY_NOT_PAID', { status: verifyResult.status });
       }
 
-      // درگاه صریحاً تأیید کرد پرداخت انجام نشده → ردِ قطعی
+      // درگاه صریحاً تأیید کرد پرداخت انجام نشده → رد قطعی
       payment.status = PaymentStatus.FAILED;
       payment.failureReason = `Payment ${statusCheck.status} (gateway confirmed)`;
       await payment.save();
       paymentLog('CALLBACK_FAILED', { paymentId, status, dbPaymentId: payment._id });
-      return res.redirect(
-        `${nikpalConfig.frontendFailureUrl}?paymentId=${payment._id}&status=${status}`,
-      );
+      return fail('PAYMENT_NOT_PAID', { status: status || statusCheck.status });
     }
 
-    // ۶. ✅ Verify نهایی با NikPal API (الزامی — callback به تنهایی مدرک نهایی نیست)
+    // ۶. ✅ Verify نهایی با NikPal API (callback بهتنهایی مدرک نیست)
     let verifyResult: GatewayVerifyResult;
     try {
       verifyResult = await nikpalService.verifyPayment(paymentId);
     } catch (verifyError) {
-      // ⚠️ FIX CRITICAL: خطای موقتِ verify نباید پرداخت را برای همیشه FAILED کند.
-      // فقط ردِ صریحِ درگاه (NikpalError 4xx) → FAILED؛ شبکه/timeout/5xx → PENDING بماند
-      // تا کاربر بتواند از POST /payments/verify دوباره تلاش کند.
       if (isExplicitGatewayRejection(verifyError)) {
         payment.status = PaymentStatus.FAILED;
         payment.failureReason = 'Verify rejected by gateway: ' + verifyError.message;
@@ -1186,6 +1312,7 @@ export const callbackPayment = asyncHandler(async (req: Request, res: Response) 
           paymentId,
           dbPaymentId: payment._id,
           error: verifyError.message,
+          errorCode: verifyError.errorCode,
         });
       } else {
         recordVerifyFailure(payment, verifyError);
@@ -1197,33 +1324,25 @@ export const callbackPayment = asyncHandler(async (req: Request, res: Response) 
           verifyAttemptCount: payment.verifyAttemptCount,
         });
       }
-      return res.redirect(
-        `${nikpalConfig.frontendFailureUrl}?paymentId=${payment._id}&error=VERIFY_FAILED`,
-      );
+      return fail('VERIFY_FAILED');
     }
 
     if (verifyResult.status !== 'PAID') {
-      // درگاه صریحاً پاسخ داد (بدون خطا) که وضعیت نهایی، غیر از PAID است → ردِ قطعی
       payment.status = PaymentStatus.FAILED;
       payment.failureReason = `Verify status: ${verifyResult.status}`;
       await payment.save();
       paymentLog('VERIFY_NOT_PAID', { paymentId, verifyStatus: verifyResult.status });
-      return res.redirect(
-        `${nikpalConfig.frontendFailureUrl}?paymentId=${payment._id}&error=VERIFY_NOT_PAID`,
-      );
+      return fail('VERIFY_NOT_PAID', { status: verifyResult.status });
     }
 
-    // ۷. تراکنش MongoDB — پرداخت + ثبت‌نام + سهم مدرس + کوپن + سبد
+    // ۷. تراکنش MongoDB — پرداخت + ثبتنام + سهم مدرس + کوپن + خالی کردن سبد
     try {
       await finalizeGatewayPayment(payment, verifyResult.referenceId || refId, verifyResult.amount);
     } catch (finalizeError) {
-      // ✅ FIX H5: اختلاف مبلغ تأییدشده درگاه با مبلغ سفارش → ردِ قطعی
       if (finalizeError instanceof GatewayAmountMismatchError) {
-        return res.redirect(
-          `${nikpalConfig.frontendFailureUrl}?paymentId=${payment._id}&error=AMOUNT_MISMATCH`,
-        );
+        return fail('AMOUNT_MISMATCH');
       }
-      return res.redirect(`${nikpalConfig.frontendFailureUrl}?paymentId=${payment._id}&error=DB_ERROR`);
+      return fail('DB_ERROR');
     }
 
     paymentLog('VERIFY_SUCCESS', {
@@ -1233,10 +1352,10 @@ export const callbackPayment = asyncHandler(async (req: Request, res: Response) 
       amount: payment.finalAmount,
     });
 
-    return res.redirect(`${nikpalConfig.frontendSuccessUrl}?paymentId=${payment._id}`);
+    return succeed(verifyResult.referenceId);
   } catch (error) {
     console.error('Callback error:', error);
-    return res.redirect(`${nikpalConfig.frontendFailureUrl}?error=INTERNAL_ERROR`);
+    return redirectToResult(res, 'failure', { status: 'FAILED', error: 'INTERNAL_ERROR' });
   }
 });
 
