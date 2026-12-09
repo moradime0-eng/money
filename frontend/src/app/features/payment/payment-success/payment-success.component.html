@@ -57,6 +57,27 @@
           </span>
         </div>
 
+        @if (trackingId) {
+          <div class="detail-row">
+            <span class="detail-label">شناسه پیگیری (RefId)</span>
+            <span class="detail-value" dir="ltr">
+              <strong>{{ trackingId }}</strong>
+              <button
+                class="copy-btn"
+                (click)="copyToClipboard(trackingId, 'refId')"
+                [attr.aria-label]="'کپی شناسه پیگیری'"
+                type="button"
+              >
+                @if (copiedField === 'refId') {
+                  <svg viewBox="0 0 24 24" class="icon icon-copied"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" class="icon"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>
+                }
+              </button>
+            </span>
+          </div>
+        }
+
         <div class="detail-row">
           <span class="detail-label">مبلغ پرداختی</span>
           <span class="detail-value amount">

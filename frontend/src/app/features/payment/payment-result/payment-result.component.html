@@ -1,0 +1,108 @@
+<div class="result-page" dir="rtl">
+  <div class="result-card" [class.is-success]="state === 'success'"
+       [class.is-failed]="state === 'failed'"
+       [class.is-canceled]="state === 'canceled'"
+       [class.is-pending]="state === 'pending'">
+
+    <!-- ═══════════ Status icon ═══════════ -->
+    <div class="icon-wrapper" aria-hidden="true">
+      @if (state === 'success') {
+        <svg viewBox="0 0 80 80" class="status-svg">
+          <circle class="status-circle" cx="40" cy="40" r="36" />
+          <path class="status-check" d="M24 42 L35 53 L56 30" />
+        </svg>
+      } @else if (state === 'pending') {
+        <svg viewBox="0 0 24 24" class="glyph"><path d="M12 4V1L8 5l4 4V6a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>
+      } @else {
+        <svg viewBox="0 0 80 80" class="status-svg">
+          <circle class="status-circle" cx="40" cy="40" r="36" />
+          <line class="status-x" x1="28" y1="28" x2="52" y2="52" />
+          <line class="status-x" x1="52" y1="28" x2="28" y2="52" />
+        </svg>
+      }
+    </div>
+
+    <h1 class="title">{{ title }}</h1>
+    <p class="subtitle">{{ description }}</p>
+
+    @if (errorCode) {
+      <div class="error-chip" role="note">
+        کد پیگیری خطا: <code dir="ltr">{{ errorCode }}</code>
+      </div>
+    }
+
+    <!-- ═══════════ Transaction info ═══════════ -->
+    <div class="details-panel">
+      <div class="detail-row">
+        <span class="detail-label">وضعیت تراکنش</span>
+        <span class="detail-value">
+          <span class="status-badge">{{ rawStatus || (state === 'success' ? 'PAID' : '—') }}</span>
+        </span>
+      </div>
+
+      @if (displayRefId) {
+        <div class="detail-row">
+          <span class="detail-label">شناسه پیگیری (RefId)</span>
+          <span class="detail-value ltr">
+            <strong>{{ displayRefId }}</strong>
+            <button class="copy-btn" type="button" (click)="copyRefId()"
+                    [attr.aria-label]="'کپی شناسه پیگیری'">
+              {{ copied ? 'کپی شد' : 'کپی' }}
+            </button>
+          </span>
+        </div>
+      }
+
+      @if (displayOrderId) {
+        <div class="detail-row">
+          <span class="detail-label">شماره سفارش</span>
+          <span class="detail-value ltr">{{ displayOrderId }}</span>
+        </div>
+      }
+
+      @if (displayAmount !== null) {
+        <div class="detail-row">
+          <span class="detail-label">مبلغ</span>
+          <span class="detail-value amount">{{ displayAmount | toman }}</span>
+        </div>
+      }
+
+      @if (details?.paidAt) {
+        <div class="detail-row">
+          <span class="detail-label">تاریخ پرداخت</span>
+          <span class="detail-value">{{ details!.paidAt | date:'yyyy/MM/dd  HH:mm' }}</span>
+        </div>
+      }
+    </div>
+
+    @if (loadingDetails) {
+      <p class="loading-hint" role="status">در حال دریافت اطلاعات کامل تراکنش…</p>
+    }
+
+    @if (state === 'success' && details?.courses?.length) {
+      <div class="courses-panel">
+        <h3>دورههای خریداریشده</h3>
+        <ul>
+          @for (course of details!.courses; track course.title) {
+            <li>{{ course.title }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <!-- ═══════════ Actions ═══════════ -->
+    <div class="actions">
+      @if (state === 'success') {
+        <a routerLink="/dashboard/my-courses" class="btn btn-primary">مشاهده دورههای من</a>
+      } @else {
+        <a routerLink="/cart" class="btn btn-primary">بازگشت به سبد خرید</a>
+      }
+      <a routerLink="/transactions" class="btn btn-secondary">تاریخچه تراکنشها</a>
+      <a routerLink="/dashboard" class="btn btn-ghost">داشبورد</a>
+    </div>
+
+    <p class="support-note">
+      در صورت کسر وجه و عدم اضافهشدن دوره، شناسه پیگیری را به پشتیبانی اعلام کنید.
+    </p>
+  </div>
+</div>

@@ -100,6 +100,15 @@ export const routes: Routes = [
       import('./features/checkout/checkout.component').then((m) => m.CheckoutComponent),
   },
   {
+    // صفحه واحد نتیجه تراکنش NikPal: /payment/result?status=...&refId=...
+    path: 'payment/result',
+    loadComponent: () =>
+      import('./features/payment/payment-result/payment-result.component').then(
+        (m) => m.PaymentResultComponent,
+      ),
+  },
+  {
+    // صفحات قدیمی — نگهداری شده برای لینکهای از پیش صادرشده
     path: 'payment/success',
     loadComponent: () =>
       import('./features/payment/payment-success/payment-success.component').then(

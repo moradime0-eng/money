@@ -9,10 +9,12 @@ export const createPaymentValidator = [
 
   body('couponCode').optional().isString().withMessage('کد تخفیف باید متنی باشد'),
 
+  // فقط روشهای فعال: درگاه NikPal، کیف پول و دوره رایگان.
+  // 'zarinpal' قدیمی است و نباید بیصدا به NikPal مسیردهی شود.
   body('paymentMethod')
     .notEmpty()
     .withMessage('روش پرداخت الزامی است')
-    .isIn(['nikpal', 'zarinpal', 'wallet', 'free'])
+    .isIn(['nikpal', 'wallet', 'free'])
     .withMessage('روش پرداخت معتبر نیست'),
 ];
 

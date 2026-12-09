@@ -21,6 +21,13 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client,
   },
 
+  // صفحات نتیجه پرداخت: query params و جزئیات تراکنش وابسته به نشست کاربر
+  // هستند و باید فقط در مرورگر رندر شوند (SSR آنها اطلاعات ناقص میدهد).
+  {
+    path: 'payment/**',
+    renderMode: RenderMode.Client,
+  },
+
   // مسیرهای مسیر یادگیری
   {
     path: 'learning-paths',

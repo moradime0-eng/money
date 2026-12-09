@@ -160,6 +160,23 @@ export class CheckoutComponent implements OnInit {
   }
 
   /**
+   * فقط URLهای http/https معتبر به درگاه ریدایرکت میشوند — جلوگیری از
+   * `javascript:` / `data:` و سایر طرحهای مخرب در صورت دستکاری پاسخ.
+   */
+  private redirectToGateway(gatewayUrl: string): void {
+    try {
+      const url = new URL(gatewayUrl);
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        throw new Error('invalid gateway protocol');
+      }
+      window.location.href = url.toString();
+    } catch {
+      this.isProcessing = false;
+      this.errorMessage = 'آدرس درگاه پرداخت نامعتبر است';
+    }
+  }
+
+  /**
    * ارسال سفارش و انتقال به درگاه یا کیف پول
    */
   submitOrder(): void {
@@ -207,8 +224,9 @@ export class CheckoutComponent implements OnInit {
                 queryParams: { success: 'true' },
               });
             } else if (res.data?.gatewayUrl) {
-              // هدایت به درگاه NikPal
-              window.location.href = res.data.gatewayUrl;
+              // هدایت به درگاه NikPal — مبلغ هرگز از کلاینت ارسال نمیشود؛
+              // سرور مبلغ نهایی را محاسبه کرده و paymentUrl امن برگردانده است.
+              this.redirectToGateway(res.data.gatewayUrl);
             } else {
               this.isProcessing = false;
               this.errorMessage = 'خطا در دریافت آدرس درگاه پرداخت';
