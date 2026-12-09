@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "C:\\Users\\ALFA\\Desktop\\toutorial\\nikpal\\backend\\logs\\.aa2da39e0a450881b7fdfaa81a35c132351d992a-audit.json",
+    "files": [
+        {
+            "date": 1796797863205,
+            "name": "C:\\Users\\ALFA\\Desktop\\toutorial\\nikpal\\backend\\logs\\2026-12-09.log",
+            "hash": "57c06a0ea6df8aa9a2842a341d2362af2c0807532a5bfe2597efa544548de714"
+        }
+    ],
+    "hashType": "sha256"
+}
