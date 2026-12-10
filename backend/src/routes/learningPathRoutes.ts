@@ -1,4 +1,4 @@
-﻿// backend/src/routes/learningPathRoutes.ts
+// backend/src/routes/learningPathRoutes.ts
 
 import { Router } from 'express';
 import {
@@ -13,6 +13,10 @@ import {
   publishLearningPath,
   archiveLearningPath,
   duplicateLearningPath,
+  validateLearningPathDraft,
+  getLearningPathVersions,
+  rollbackLearningPathVersion,
+  startLearningPathNode,
   addStage,
   updateStage,
   removeStage,
@@ -116,8 +120,12 @@ router.post(
 // ═══════════════════════════════════════════
 router.get('/:id/details-for-assignment', authenticate, adminOnly, getDetailsForAssignment);
 router.get('/:id/preview', authenticate, adminOnly, previewLearningPath);
+router.get('/:id/validate', authenticate, adminOnly, validateLearningPathDraft);
+router.get('/:id/versions', authenticate, adminOnly, getLearningPathVersions);
+router.post('/:id/versions/:version/rollback', authenticate, adminOnly, rollbackLearningPathVersion);
 router.get('/:id/progress', authenticate, getLearningPathProgress);
 router.patch('/:id/progress', authenticate, updateLearningPathProgress);
+router.post('/:id/nodes/:nodeKey/start', authenticate, startLearningPathNode);
 router.get('/:id/stats', authenticate, adminOnly, getLearningPathStats);
 
 // ═══════════════════════════════════════════

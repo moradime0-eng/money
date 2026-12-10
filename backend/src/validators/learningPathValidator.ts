@@ -42,7 +42,19 @@ export const createLearningPathValidator = [
       throw new Error('شناسه دسته‌بندی نامعتبر است');
     }),
 
-  body('stages').optional().isArray().withMessage('مراحل باید آرایه باشد'),
+  body('stages').optional().isArray({ max: 100 }).withMessage('مراحل باید آرایه‌ای با حداکثر ۱۰۰ مورد باشد'),
+  body('stages.*.courses').optional().isArray({ max: 500 }).withMessage('گره‌های هر مرحله حداکثر ۵۰۰ مورد هستند'),
+  body('stages.*.courses.*.nodeKey').optional().matches(/^[a-zA-Z0-9][a-zA-Z0-9_-]{1,99}$/),
+  body('stages.*.courses.*.nodeType').optional().isIn(['FUNDAMENTAL', 'SKILL', 'TOPIC', 'PROJECT', 'MILESTONE', 'OPTIONAL', 'SPECIALIZATION']),
+  body('stages.*.courses.*.course').optional({ nullable: true }).isMongoId(),
+  body('stages.*.courses.*.relatedCourses').optional().isArray({ max: 20 }),
+  body('stages.*.courses.*.relatedCourses.*.course').optional().isMongoId(),
+  body('stages.*.courses.*.prerequisites').optional().isArray({ max: 500 }),
+  body('stages.*.courses.*.optionalPrerequisites').optional().isArray({ max: 500 }),
+  body('stages.*.courses.*.position.x').optional().isFloat({ min: 0, max: 10000 }),
+  body('stages.*.courses.*.position.y').optional().isFloat({ min: 0, max: 10000 }),
+  body('stages.*.courses.*.externalResources').optional().isArray({ max: 30 }),
+  body('stages.*.courses.*.externalResources.*.url').optional().isURL({ protocols: ['http', 'https'], require_protocol: true }),
 
   body('stages.*.title')
     .optional()
@@ -54,6 +66,8 @@ export const createLearningPathValidator = [
   body('tags').optional().isArray().withMessage('برچسب‌ها باید آرایه باشد'),
   body('targetAudience').optional().isArray().withMessage('مخاطبان هدف باید آرایه باشد'),
   body('learningOutcomes').optional().isArray().withMessage('اهداف یادگیری باید آرایه باشد'),
+  body('requiredKnowledge').optional().isArray().withMessage('دانش پیش‌نیاز باید آرایه باشد'),
+  body('revision').optional().isInt({ min: 0 }),
 
   body('hasCertificate').optional().isBoolean({ strict: false }),
 
@@ -96,6 +110,21 @@ export const updateLearningPathValidator = [
       throw new Error('شناسه دسته‌بندی نامعتبر است');
     }),
 
+  body('difficulty').optional().isIn(['beginner', 'intermediate', 'advanced', 'mixed']),
+  body('requiredKnowledge').optional().isArray(),
+  body('targetAudience').optional().isArray(),
+  body('learningOutcomes').optional().isArray(),
+  body('tags').optional().isArray(),
+  body('revision').optional().isInt({ min: 0 }),
+  body('stages').optional().isArray({ max: 100 }),
+  body('stages.*.courses').optional().isArray({ max: 500 }),
+  body('stages.*.courses.*.nodeKey').optional().matches(/^[a-zA-Z0-9][a-zA-Z0-9_-]{1,99}$/),
+  body('stages.*.courses.*.nodeType').optional().isIn(['FUNDAMENTAL', 'SKILL', 'TOPIC', 'PROJECT', 'MILESTONE', 'OPTIONAL', 'SPECIALIZATION']),
+  body('stages.*.courses.*.course').optional({ nullable: true }).isMongoId(),
+  body('stages.*.courses.*.relatedCourses').optional().isArray({ max: 20 }),
+  body('stages.*.courses.*.relatedCourses.*.course').optional().isMongoId(),
+  body('stages.*.courses.*.position.x').optional().isFloat({ min: 0, max: 10000 }),
+  body('stages.*.courses.*.position.y').optional().isFloat({ min: 0, max: 10000 }),
   body('hasCertificate').optional().isBoolean({ strict: false }),
   body('isFeatured').optional().isBoolean({ strict: false }),
   body('coverImage').optional().isString(),

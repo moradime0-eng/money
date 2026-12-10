@@ -53,7 +53,8 @@
           [formControl]="form.controls.title"
           placeholder="مثال: مبانی فرانت‌اند"
           maxlength="120"
-          autocomplete="off" />
+          autocomplete="off"
+          dir="auto" />
         @if (form.controls.title.touched && form.controls.title.invalid) {
           <p class="field-error">عنوان مرحله الزامی است</p>
         }
