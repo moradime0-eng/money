@@ -7,6 +7,8 @@ import {
   computed,
   ChangeDetectionStrategy,
   HostListener,
+  TemplateRef,
+  ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -172,6 +174,8 @@ export class LearningPathBuilderComponent implements OnInit, OnDestroy {
   readonly optionalConnection = signal(false);
   readonly connectFromKey = signal<string | null>(null);
   readonly graphSearch = new FormControl('', { nonNullable: true });
+  readonly showStageList = signal(false);
+  @ViewChild('graphNodeEditorDialog') private graphNodeEditorDialog?: TemplateRef<unknown>;
   readonly canvasViewBox = signal<CanvasViewBox>({ x: 0, y: 0, width: 1400, height: 760 });
   readonly dragPreview = signal<{ nodeKey: string; position: { x: number; y: number } } | null>(null);
   readonly versions = signal<any[]>([]);
@@ -426,6 +430,7 @@ export class LearningPathBuilderComponent implements OnInit, OnDestroy {
         this.historyRevision.set(0);
         this.selectedNodeKey.set(null);
         this.selectedNodeKeys.set(new Set());
+        this.showStageList.set(false);
         this.dragPreview.set(null);
         this.titleControl.setValue(p.title || '', { emitEvent: false });
         this.subtitleControl.setValue(p.subtitle || '', { emitEvent: false });
@@ -561,6 +566,24 @@ export class LearningPathBuilderComponent implements OnInit, OnDestroy {
   nodeTitle(node: ICourseNode): string {
     const linked = node.course && typeof node.course === 'object' ? node.course.title : '';
     return String(node.title || node.customTitle || linked || 'گره یادگیری جدید');
+  }
+
+  openSelectedNodeEditor(nodeKey?: string): void {
+    if (this.connectMode()) return;
+    if (nodeKey) {
+      this.selectedNodeKey.set(nodeKey);
+      this.selectedNodeKeys.set(new Set([nodeKey]));
+    }
+    if (!this.selectedGraphNode() || !this.graphNodeEditorDialog) return;
+
+    this.dialog.open(this.graphNodeEditorDialog, {
+      width: '740px',
+      maxWidth: '94vw',
+      maxHeight: '90vh',
+      panelClass: 'learning-path-node-dialog',
+      direction: 'rtl',
+      autoFocus: 'first-tabbable',
+    });
   }
 
   textDirection(value: unknown): 'rtl' | 'ltr' {
@@ -1395,6 +1418,10 @@ export class LearningPathBuilderComponent implements OnInit, OnDestroy {
       this.uploadingCover.set(false);
       event.target.value = '';
     }
+  }
+
+  toggleStageList(): void {
+    this.showStageList.update((isVisible) => !isVisible);
   }
 
   toggleStageExpansion(id: string): void {
