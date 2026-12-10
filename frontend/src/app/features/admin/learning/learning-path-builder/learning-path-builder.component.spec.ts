@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -103,6 +104,37 @@ describe('LearningPathBuilderComponent graph authoring', () => {
     expect(component.selectedNodeKey()).toBeNull();
     component.deleteSelectedGraphNodes();
     expect(component.stages()[0].courses.map((item) => item.nodeKey)).toEqual(['alpha', 'beta']);
+  });
+
+  it('opens the selected node editor in an RTL dialog', () => {
+    component.stages.set([{
+      _id: 'stage-1', title: 'مرحله اول', description: '', icon: '📚', color: '#123456', order: 0,
+      courses: [node('alpha')],
+    }]);
+    component.selectedNodeKey.set('alpha');
+
+    const dialog = (component as any).dialog as MatDialog;
+    const templateRef = {} as any;
+    (component as any).graphNodeEditorDialog = templateRef;
+    spyOn(dialog, 'open').and.returnValue({} as any);
+
+    component.openSelectedNodeEditor();
+
+    expect(dialog.open).toHaveBeenCalledWith(templateRef, jasmine.objectContaining({
+      direction: 'rtl',
+      panelClass: 'learning-path-node-dialog',
+    }));
+  });
+
+  it('keeps the detailed stage list collapsed until the admin asks for it', () => {
+    component.stages.set([{
+      _id: 'stage-1', title: 'مرحله اول', description: '', icon: '📚', color: '#123456', order: 0,
+      courses: [node('alpha')],
+    }]);
+
+    expect(component.showStageList()).toBeFalse();
+    component.showStageList.set(true);
+    expect(component.showStageList()).toBeTrue();
   });
 
   it('saves a draft before leaving when local changes are still dirty', () => {

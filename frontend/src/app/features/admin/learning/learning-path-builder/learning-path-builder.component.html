@@ -369,114 +369,103 @@
 
         <!-- STEP 2: STRUCTURE -->
         @if (currentStep() === 'structure') {
-          <div class="step-panel animate-fade-in">
+          <div class="step-panel structure-step" dir="rtl">
             <div class="step-heading">
               <div class="heading-icon teal"><mat-icon>route</mat-icon></div>
               <div class="heading-text">
                 <h2>ساختار مسیر</h2>
-                <p>مراحل و دوره‌ها را روی نقشه مسیر بچینید؛ با درگ کردن مرتب کنید</p>
+                <p>مسیر یادگیری را با چند گره ساده بسازید؛ جزئیات هر گره در پنجره ویرایش باز می‌شود.</p>
               </div>
-              @if (stages().length > 0) {
-                <div class="heading-actions">
-                  <button class="btn btn-ghost btn-sm" (click)="expandAllStages()">
-                    <mat-icon>unfold_more</mat-icon> باز کردن همه
-                  </button>
-                  <button class="btn btn-ghost btn-sm" (click)="collapseAllStages()">
-                    <mat-icon>unfold_less</mat-icon> بستن همه
-                  </button>
-                </div>
-              }
             </div>
 
-            <!-- Stats Tiles -->
             @if (stages().length > 0) {
-              <div class="stats-tiles">
-                <div class="tile tile-violet">
-                  <div class="tile-icon"><mat-icon>layers</mat-icon></div>
-                  <div class="tile-text">
-                    <span class="tile-val">{{ stages().length | faNum }}</span>
-                    <span class="tile-lbl">مرحله</span>
-                  </div>
-                </div>
-                <div class="tile tile-teal">
-                  <div class="tile-icon"><mat-icon>school</mat-icon></div>
-                  <div class="tile-text">
-                    <span class="tile-val">{{ totalCoursesCount() | faNum }}</span>
-                    <span class="tile-lbl">دوره</span>
-                  </div>
-                </div>
-                <div class="tile tile-blue">
-                  <div class="tile-icon"><mat-icon>schedule</mat-icon></div>
-                  <div class="tile-text">
-                    <span class="tile-val">{{ estimatedDuration() | duration }}</span>
-                    <span class="tile-lbl">زمان کل</span>
-                  </div>
-                </div>
-                <div class="tile tile-amber">
-                  <div class="tile-icon"><mat-icon>star</mat-icon></div>
-                  <div class="tile-text">
-                    <span class="tile-val">{{ requiredCoursesCount() | faNum }}</span>
-                    <span class="tile-lbl">دوره اجباری</span>
-                  </div>
-                </div>
+              <div class="structure-summary" aria-label="خلاصه ساختار مسیر">
+                <span><mat-icon>layers</mat-icon>{{ stages().length | faNum }} مرحله</span>
+                <span><mat-icon>account_tree</mat-icon>{{ totalCoursesCount() | faNum }} گره</span>
+                <span><mat-icon>schedule</mat-icon>{{ estimatedDuration() | duration }}</span>
+                <span><mat-icon>star</mat-icon>{{ requiredCoursesCount() | faNum }} گره اجباری</span>
               </div>
             }
 
-            <!-- Visual graph authoring canvas -->
-            <section class="graph-authoring" aria-label="ویرایشگر بصری نقشه یادگیری">
+            <section class="graph-authoring" aria-label="ویرایشگر نقشه یادگیری" dir="rtl">
               <header class="graph-authoring-header">
-                <div>
-                  <h3><mat-icon>account_tree</mat-icon> نقشه گرافی مسیر</h3>
-                  <p>گره‌ها را جابه‌جا کنید؛ برای اتصال، پیش‌نیاز را انتخاب و سپس مقصد را کلیک کنید.</p>
+                <div class="graph-authoring-intro">
+                  <h3><mat-icon>account_tree</mat-icon> نقشه مسیر</h3>
+                  <p>گره‌ها را جابه‌جا کنید؛ برای دیدن یا ویرایش جزئیات، گره را انتخاب کنید.</p>
                 </div>
-                <div class="graph-toolbar">
-                  <label class="graph-search">
-                    <mat-icon>search</mat-icon>
-                    <input [formControl]="graphSearch" placeholder="جست‌وجوی گره‌ها" aria-label="جست‌وجو در گره‌های نقشه" dir="auto" />
-                  </label>
-                  <button class="graph-tool-btn graph-tool-primary" (click)="addGraphNode()" title="افزودن گره یادگیری">
-                    <mat-icon>add_circle</mat-icon><span>گره جدید</span>
-                  </button>
-                  <button class="graph-tool-btn" (click)="addBranch()" title="افزودن شاخه یا ایستگاه">
-                    <mat-icon>alt_route</mat-icon><span>شاخه</span>
-                  </button>
-                  <button class="graph-tool-btn" [class.active]="connectMode()" (click)="toggleConnectMode()" title="اتصال پیش‌نیازها">
-                    <mat-icon>cable</mat-icon><span>{{ connectMode() ? 'پایان اتصال' : 'اتصال' }}</span>
-                  </button>
-                  <label class="graph-optional-toggle" [class.disabled]="!connectMode()">
-                    <input type="checkbox" [checked]="optionalConnection()" [disabled]="!connectMode()" (change)="optionalConnection.set($any($event.target).checked)" />
-                    اختیاری
-                  </label>
-                  <button class="graph-tool-btn" (click)="autoArrangeGraph()" title="چیدمان خودکار">
-                    <mat-icon>auto_awesome</mat-icon><span>چیدمان</span>
-                  </button>
-                  <button class="graph-tool-btn" (click)="fitCanvas()" title="نمایش همه گره‌ها">
-                    <mat-icon>fit_screen</mat-icon><span>برازش</span>
-                  </button>
-                  <button class="graph-tool-btn graph-danger" (click)="deleteSelectedGraphNodes()" [disabled]="!selectedNodeKeys().size && !selectedNodeKey()" title="حذف گره انتخاب‌شده">
-                    <mat-icon>delete_outline</mat-icon><span>حذف</span>
-                  </button>
-                  <span class="graph-zoom-controls">
-                    <button class="graph-icon-btn" (click)="zoomOut()" aria-label="کوچک‌نمایی"><mat-icon>remove</mat-icon></button>
-                    <span>{{ zoomPercent() | faNum }}٪</span>
-                    <button class="graph-icon-btn" (click)="zoomIn()" aria-label="بزرگ‌نمایی"><mat-icon>add</mat-icon></button>
-                    <button class="graph-icon-btn" (click)="resetCanvas()" aria-label="بازنشانی نما"><mat-icon>restart_alt</mat-icon></button>
-                  </span>
-                  <button class="graph-tool-btn" (click)="loadVersions()" [disabled]="!isEditMode()" title="نسخه‌های منتشرشده">
-                    <mat-icon>history</mat-icon><span>نسخه‌ها</span>
-                  </button>
-                </div>
+
+                @if (stages().length > 0) {
+                  <div class="graph-toolbar" dir="rtl">
+                    <label class="graph-search">
+                      <mat-icon>search</mat-icon>
+                      <input [formControl]="graphSearch" placeholder="جست‌وجو در گره‌ها" aria-label="جست‌وجو در گره‌های مسیر" dir="auto" />
+                    </label>
+
+                    <div class="graph-primary-actions">
+                      <button type="button" class="graph-tool-btn graph-tool-primary" (click)="addGraphNode()">
+                        <mat-icon>add</mat-icon><span>افزودن گره</span>
+                      </button>
+                      <button type="button" class="graph-tool-btn" (click)="addNewStage()">
+                        <mat-icon>layers</mat-icon><span>مرحله</span>
+                      </button>
+                      <button type="button" class="graph-tool-btn" [class.active]="connectMode()" (click)="toggleConnectMode()" [attr.aria-pressed]="connectMode()">
+                        <mat-icon>cable</mat-icon><span>{{ connectMode() ? 'پایان اتصال' : 'پیش‌نیاز' }}</span>
+                      </button>
+                      @if (selectedGraphNode() && !connectMode()) {
+                        <button type="button" class="graph-tool-btn graph-edit-selected" (click)="openSelectedNodeEditor()">
+                          <mat-icon>edit</mat-icon><span>ویرایش گره</span>
+                        </button>
+                      }
+                    </div>
+
+                    <div class="graph-view-actions">
+                      <span class="graph-zoom-controls" aria-label="بزرگ‌نمایی نقشه">
+                        <button type="button" class="graph-icon-btn" (click)="zoomOut()" aria-label="کوچک‌نمایی"><mat-icon>remove</mat-icon></button>
+                        <span>{{ zoomPercent() | faNum }}٪</span>
+                        <button type="button" class="graph-icon-btn" (click)="zoomIn()" aria-label="بزرگ‌نمایی"><mat-icon>add</mat-icon></button>
+                      </span>
+                      <button type="button" class="graph-more-btn" [matMenuTriggerFor]="graphMoreMenu" aria-label="ابزارهای بیشتر نقشه">
+                        <mat-icon>more_horiz</mat-icon><span>بیشتر</span>
+                      </button>
+                      <mat-menu #graphMoreMenu="matMenu" xPosition="before">
+                        <button mat-menu-item (click)="addBranch()"><mat-icon>alt_route</mat-icon><span>افزودن شاخه</span></button>
+                        <button mat-menu-item (click)="autoArrangeGraph()"><mat-icon>auto_awesome</mat-icon><span>چیدمان خودکار</span></button>
+                        <button mat-menu-item (click)="fitCanvas()"><mat-icon>fit_screen</mat-icon><span>نمایش همه گره‌ها</span></button>
+                        <button mat-menu-item (click)="resetCanvas()"><mat-icon>restart_alt</mat-icon><span>بازنشانی بزرگ‌نمایی</span></button>
+                        <button mat-menu-item (click)="loadVersions()" [disabled]="!isEditMode()"><mat-icon>history</mat-icon><span>تاریخچه انتشار</span></button>
+                        <button mat-menu-item class="graph-menu-danger" (click)="deleteSelectedGraphNodes()" [disabled]="!selectedNodeKeys().size && !selectedNodeKey()"><mat-icon>delete_outline</mat-icon><span>حذف گره انتخاب‌شده</span></button>
+                      </mat-menu>
+                    </div>
+                  </div>
+                }
               </header>
 
-              @if (connectMode()) {
-                <div class="graph-mode-notice" role="status">
-                  <mat-icon>info</mat-icon>
-                  {{ connectFromKey() ? 'اکنون گره مقصد را انتخاب کنید.' : 'ابتدا گره پیش‌نیاز و سپس مقصد را انتخاب کنید.' }}
-                  @if (optionalConnection()) { <span>این پیوند اختیاری است و قفل ایجاد نمی‌کند.</span> }
+              @if (stages().length === 0) {
+                <div class="structure-empty-state">
+                  <div class="structure-empty-icon"><mat-icon>alt_route</mat-icon></div>
+                  <h3>هنوز مرحله‌ای نساخته‌اید</h3>
+                  <p>با ایجاد یک مرحله یا افزودن مستقیم اولین گره، طراحی مسیر را شروع کنید.</p>
+                  <div class="structure-empty-actions">
+                    <button type="button" class="graph-tool-btn graph-tool-primary" (click)="addNewStage()">
+                      <mat-icon>add</mat-icon> ایجاد اولین مرحله
+                    </button>
+                    <button type="button" class="graph-tool-btn" (click)="addGraphNode()">
+                      <mat-icon>account_tree</mat-icon> شروع با یک گره
+                    </button>
+                  </div>
                 </div>
-              }
+              } @else {
+                @if (connectMode()) {
+                  <div class="graph-mode-notice" role="status">
+                    <div><mat-icon>info</mat-icon><span>{{ connectFromKey() ? 'اکنون گره مقصد را انتخاب کنید.' : 'ابتدا گره پیش‌نیاز و سپس مقصد را انتخاب کنید.' }}</span></div>
+                    <label class="graph-optional-toggle">
+                      <input type="checkbox" [checked]="optionalConnection()" (change)="optionalConnection.set($any($event.target).checked)" />
+                      اتصال اختیاری و غیرمسدودکننده
+                    </label>
+                  </div>
+                }
 
-              @if (showVersionHistory()) {
+                              @if (showVersionHistory()) {
                 <div class="graph-version-panel">
                   <div class="version-panel-title"><strong>تاریخچه انتشار</strong><button class="graph-icon-btn" (click)="showVersionHistory.set(false)" aria-label="بستن تاریخچه"><mat-icon>close</mat-icon></button></div>
                   @if (!versions().length) { <p>هنوز نسخه منتشرشده‌ای ثبت نشده است.</p> }
@@ -489,8 +478,8 @@
                 </div>
               }
 
-              <div class="graph-editor-layout">
-                <div class="graph-canvas-scroll" [class.connecting]="connectMode()">
+                <div class="graph-editor-layout">
+                                  <div class="graph-canvas-scroll" [class.connecting]="connectMode()">
                   <svg
                     id="admin-roadmap-canvas"
                     class="graph-canvas"
@@ -544,6 +533,7 @@
                         tabindex="0"
                         (pointerdown)="beginNodeDrag($event, item)"
                         (click)="onGraphNodeClick($event, item.nodeKey)"
+                        (dblclick)="openSelectedNodeEditor(item.nodeKey)"
                         (keydown)="onGraphNodeKeydown($event, item.nodeKey)"
                       >
                         <title>{{ nodeTitle(item.node) }} — {{ nodeTypeLabel(item.node.nodeType) }}</title>
@@ -562,193 +552,32 @@
                     }
                   </svg>
                 </div>
+                </div>
 
-                <aside class="graph-inspector" aria-label="ویژگی‌های گره انتخاب‌شده">
-                  @if (selectedGraphNode(); as selectedNode) {
-                    <div class="inspector-header">
-                      <div><span class="inspector-eyebrow">ویرایش گره</span><h4 dir="auto">{{ nodeTitle(selectedNode.node) }}</h4></div>
-                      <button class="graph-icon-btn" (click)="clearGraphSelection()" aria-label="بستن ویژگی‌ها"><mat-icon>close</mat-icon></button>
-                    </div>
-                    <label class="graph-field"><span>عنوان</span><input class="input" [value]="selectedNode.node.title || ''" maxlength="200" dir="auto" (change)="updateNodeField(selectedNode.nodeKey, 'title', $any($event.target).value)" /></label>
-                    <label class="graph-field"><span>نوع گره</span>
-                      <select class="select" [value]="selectedNode.node.nodeType || 'SKILL'" (change)="updateNodeField(selectedNode.nodeKey, 'nodeType', $any($event.target).value)">
-                        <option value="FUNDAMENTAL">پایه</option><option value="SKILL">مهارت</option><option value="TOPIC">موضوع</option><option value="PROJECT">پروژه</option><option value="MILESTONE">نقطه عطف</option><option value="OPTIONAL">اختیاری</option><option value="SPECIALIZATION">تخصص</option>
-                      </select>
-                    </label>
-                    <label class="graph-field"><span>توضیحات</span><textarea class="textarea" rows="3" maxlength="5000" dir="auto" [value]="selectedNode.node.description || ''" (change)="updateNodeField(selectedNode.nodeKey, 'description', $any($event.target).value)"></textarea></label>
-                    <label class="graph-field"><span>زمان تخمینی (دقیقه)</span><input class="input" type="number" min="0" max="525600" [value]="nodeDurationMinutes(selectedNode.node)" (change)="updateNodeDuration(selectedNode.nodeKey, $any($event.target).value)" /></label>
-                    <label class="graph-field"><span>مرحله</span><select class="select" [value]="selectedNode.stageIndex" (change)="moveSelectedNode($event, selectedNode.nodeKey)">@for (stage of stages(); track getStageId(stage); let stageIndex = $index) { <option [value]="stageIndex">{{ stage.title }}</option> }</select></label>
-                    <div class="graph-switches">
-                      <label><input type="checkbox" [checked]="selectedNode.node.isRequired" (change)="updateNodeField(selectedNode.nodeKey, 'isRequired', $any($event.target).checked)" /> گره اجباری</label>
-                      <label><input type="checkbox" [checked]="selectedNode.node.requiresCourse" (change)="updateNodeField(selectedNode.nodeKey, 'requiresCourse', $any($event.target).checked)" /> الزام انتخاب دوره</label>
-                      <label><input type="checkbox" [checked]="selectedNode.node.isPublished !== false" (change)="updateNodeField(selectedNode.nodeKey, 'isPublished', $any($event.target).checked)" /> فعال برای انتشار</label>
-                    </div>
-
-                    <div class="inspector-subsection">
-                      <div class="inspector-subsection-title"><strong>دوره‌های همایون</strong><button class="graph-tool-btn" (click)="openCoursePickerForSelectedNode()"><mat-icon>add</mat-icon> افزودن دوره</button></div>
-                      @if (nodeCourseLinks(selectedNode.node).length) {
-                        @for (link of nodeCourseLinks(selectedNode.node); track nodeCourseId(link)) {
-                          <div class="linked-course-row">
-                            <button class="linked-course-title" (click)="openNodeCourse(nodeCourseSlug(link))" [disabled]="!nodeCourseSlug(link)">{{ nodeCourseTitle(link) }}</button>
-                            <label title="دوره الزامی"><input type="checkbox" [checked]="link.isRequired" (change)="toggleNodeCourseRequired(selectedNode.nodeKey, nodeCourseId(link), $any($event.target).checked)" /> اجباری</label>
-                            <button class="graph-icon-btn graph-remove" (click)="removeNodeCourse(selectedNode.nodeKey, nodeCourseId(link))" aria-label="حذف دوره از گره"><mat-icon>close</mat-icon></button>
-                          </div>
-                        }
-                      } @else { <p class="inspector-empty">هنوز دوره‌ای به این گره متصل نیست.</p> }
-                    </div>
-
-                    <div class="inspector-subsection">
-                      <strong>پیش‌نیازها و شاخه‌ها</strong>
-                      @if (incomingGraphEdges(selectedNode.nodeKey).length) {
-                        @for (edge of incomingGraphEdges(selectedNode.nodeKey); track edge.fromKey + edge.optional) {
-                          <div class="prerequisite-row"><span>{{ graphNodeTitle(edge.fromKey) }} <small>{{ edge.optional ? 'اختیاری' : 'اجباری' }}</small></span><button class="graph-icon-btn graph-remove" (click)="removeGraphConnection(edge, $event)" aria-label="حذف پیش‌نیاز"><mat-icon>close</mat-icon></button></div>
-                        }
-                      } @else { <p class="inspector-empty">برای اتصال، حالت «اتصال» را روشن کنید و گره مبدأ سپس مقصد را انتخاب کنید.</p> }
-                    </div>
-
-                    <div class="inspector-subsection">
-                      <strong>اهداف یادگیری</strong>
-                      @for (value of selectedNode.node.learningObjectives || []; track value) { <div class="graph-list-row"><span>{{ value }}</span><button class="graph-icon-btn graph-remove" (click)="removeNodeListValue(selectedNode.nodeKey, 'learningObjectives', value)"><mat-icon>close</mat-icon></button></div> }
-                      <div class="graph-inline-add"><input class="input" [formControl]="newObjectiveControl" placeholder="افزودن هدف" (keydown.enter)="$event.preventDefault(); addNodeListValue(selectedNode.nodeKey, 'learningObjectives', newObjectiveControl)" /><button class="graph-icon-btn" (click)="addNodeListValue(selectedNode.nodeKey, 'learningObjectives', newObjectiveControl)"><mat-icon>add</mat-icon></button></div>
-                    </div>
-                    <div class="inspector-subsection">
-                      <strong>تمرین‌های عملی</strong>
-                      @for (value of selectedNode.node.practicalAssignments || []; track value) { <div class="graph-list-row"><span>{{ value }}</span><button class="graph-icon-btn graph-remove" (click)="removeNodeListValue(selectedNode.nodeKey, 'practicalAssignments', value)"><mat-icon>close</mat-icon></button></div> }
-                      <div class="graph-inline-add"><input class="input" [formControl]="newAssignmentControl" placeholder="افزودن تمرین" (keydown.enter)="$event.preventDefault(); addNodeListValue(selectedNode.nodeKey, 'practicalAssignments', newAssignmentControl)" /><button class="graph-icon-btn" (click)="addNodeListValue(selectedNode.nodeKey, 'practicalAssignments', newAssignmentControl)"><mat-icon>add</mat-icon></button></div>
-                    </div>
-                    <div class="inspector-subsection">
-                      <strong>معیارهای تکمیل</strong>
-                      @for (value of selectedNode.node.completionCriteria || []; track value) { <div class="graph-list-row"><span>{{ value }}</span><button class="graph-icon-btn graph-remove" (click)="removeNodeListValue(selectedNode.nodeKey, 'completionCriteria', value)"><mat-icon>close</mat-icon></button></div> }
-                      <div class="graph-inline-add"><input class="input" [formControl]="newCriteriaControl" placeholder="افزودن معیار" (keydown.enter)="$event.preventDefault(); addNodeListValue(selectedNode.nodeKey, 'completionCriteria', newCriteriaControl)" /><button class="graph-icon-btn" (click)="addNodeListValue(selectedNode.nodeKey, 'completionCriteria', newCriteriaControl)"><mat-icon>add</mat-icon></button></div>
-                    </div>
-                    <div class="inspector-subsection">
-                      <strong>منابع خارجی</strong>
-                      @for (resource of selectedNode.node.externalResources || []; track resource.url) { <div class="graph-list-row"><a [href]="resource.url" target="_blank" rel="noopener noreferrer">{{ resource.title }}</a><button class="graph-icon-btn graph-remove" (click)="removeNodeResource(selectedNode.nodeKey, resource.url)"><mat-icon>close</mat-icon></button></div> }
-                      <div class="graph-resource-add"><input class="input" [formControl]="newResourceTitleControl" placeholder="عنوان منبع" /><input class="input" [formControl]="newResourceUrlControl" placeholder="https://example.com" /><button class="graph-tool-btn" (click)="addNodeResource(selectedNode.nodeKey)"><mat-icon>add</mat-icon> افزودن منبع</button></div>
-                    </div>
-                  } @else {
-                    <div class="inspector-no-selection"><mat-icon>touch_app</mat-icon><strong>گره‌ای انتخاب نشده است</strong><p>برای دیدن جزئیات، یک گره روی بوم انتخاب کنید.</p></div>
-                  }
-                </aside>
-              </div>
-
-              <footer class="graph-canvas-footer">
-                <span><i class="graph-legend-dot required"></i> پیش‌نیاز اجباری</span>
-                <span><i class="graph-legend-dot optional"></i> پیش‌نیاز اختیاری (غیرمسدودکننده)</span>
-                <span>برای حرکت بوم، فضای خالی را بکشید · برای حذف سریع پیوند Alt+کلیک کنید</span>
-              </footer>
+                <footer class="graph-canvas-footer">
+                  <span><i class="graph-legend-dot required"></i> پیش‌نیاز اجباری</span>
+                  <span><i class="graph-legend-dot optional"></i> پیش‌نیاز اختیاری</span>
+                  <span>درگ: جابه‌جایی · دابل‌کلیک: ویرایش · Shift + کلیک: چندانتخاب</span>
+                </footer>
+              }
             </section>
 
-            <!-- Empty State -->
-            @if (stages().length === 0) {
-              <div class="empty-path-card">
-                <!-- SVG Art (Simplified for brevity) -->
-                <svg viewBox="0 0 460 150" class="empty-art" fill="none">
-                  <!-- خط منحنی پس‌زمینه (نقطه‌چین) -->
-                  <path
-                    d="M20 115 C 90 30, 160 140, 230 70 S 370 30, 440 60"
-                    stroke="#d8cfb8"
-                    stroke-width="3"
-                    stroke-dasharray="1 10"
-                    stroke-linecap="round"
-                    fill="none"
-                  />
+            @if (stages().length > 0) {
+              <button type="button" class="stage-list-toggle" (click)="toggleStageList()" [attr.aria-expanded]="showStageList()">
+                <span><mat-icon>view_list</mat-icon> فهرست مرحله‌ها <small>{{ stages().length | faNum }}</small></span>
+                <mat-icon class="stage-list-toggle__chevron" [class.is-open]="showStageList()">expand_more</mat-icon>
+              </button>
 
-                  <!-- خط منحنی انیمیشنی (متحرک) -->
-                  <path
-                    d="M20 115 C 90 30, 160 140, 230 70 S 370 30, 440 60"
-                    stroke="#e4532f"
-                    stroke-width="3"
-                    stroke-dasharray="60 400"
-                    stroke-linecap="round"
-                    fill="none"
-                    class="anim-dash"
-                  />
-
-                  <!-- گره‌های مسیر -->
-                  <circle
-                    cx="20"
-                    cy="115"
-                    r="11"
-                    fill="#fffdf9"
-                    stroke="#d8cfb8"
-                    stroke-width="2.5"
-                  />
-                  <circle
-                    cx="230"
-                    cy="70"
-                    r="11"
-                    fill="#fffdf9"
-                    stroke="#d8cfb8"
-                    stroke-width="2.5"
-                  />
-
-                  <!-- گره هدف با حلقه پالس -->
-                  <circle cx="440" cy="60" r="12" fill="#e4532f" />
-                  <circle
-                    cx="440"
-                    cy="60"
-                    r="12"
-                    fill="none"
-                    stroke="#e4532f"
-                    stroke-width="2"
-                    class="anim-pulse-circle"
-                  />
-
-                  <!-- پرچم هدف -->
-                  <g transform="translate(440 22)">
-                    <line
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="26"
-                      stroke="#1c1710"
-                      stroke-width="2.5"
-                      stroke-linecap="round"
-                    />
-                    <path d="M2 2 L20 6.5 L2 11 Z" fill="#e4532f" />
-                  </g>
-
-                  <!-- متن راهنما -->
-                  <text
-                    x="230"
-                    y="47"
-                    text-anchor="middle"
-                    font-size="13"
-                    fill="#9a8f7e"
-                    font-weight="700"
-                  >
-                    نقطه شروع شما
-                  </text>
-                </svg>
-
-                <h3>مسیر یادگیری‌ات را طراحی کن</h3>
-                <p>
-                  با افزودن اولین مرحله شروع کن؛ بعد دوره‌های کاتالوگ را به هر مرحله اضافه کن و
-                  ترتیب یادگیری را با درگ و دراپ مشخص نما.
-                </p>
-
-                <button class="btn btn-primary mt-6" (click)="addNewStage()">
-                  <mat-icon>add</mat-icon> افزودن اولین مرحله
-                </button>
-
-                <div class="empty-tips">
-                  <div class="tip-box">
-                    <span class="tip-icon"><mat-icon>layers</mat-icon></span>
-                    <span class="tip-text">هر مرحله می‌تواند شامل چند دوره باشد</span>
-                  </div>
-                  <div class="tip-box">
-                    <span class="tip-icon"><mat-icon>mouse</mat-icon></span>
-                    <span class="tip-text">مراحل و دوره‌ها را با درگ مرتب کن</span>
-                  </div>
-                  <div class="tip-box">
-                    <span class="tip-icon"><mat-icon>emoji_events</mat-icon></span>
-                    <span class="tip-text">برای هر مرحله نقطه عطف تعریف کن</span>
-                  </div>
-                </div>
-              </div>
-            } @else {
-              <!-- Stages List -->
+              @if (showStageList()) {
+                <section class="stage-list-panel" aria-label="فهرست و مدیریت مرحله‌ها" dir="rtl">
+                  <header class="stage-list-panel__header">
+                    <div><h3>مرحله‌های مسیر</h3><p>برای مرتب‌سازی یا ویرایش محتوای هر مرحله بازش کنید.</p></div>
+                    <div class="stage-list-panel__actions">
+                      <button type="button" class="graph-tool-btn" (click)="expandAllStages()"><mat-icon>unfold_more</mat-icon> باز کردن همه</button>
+                      <button type="button" class="graph-tool-btn" (click)="collapseAllStages()"><mat-icon>unfold_less</mat-icon> بستن همه</button>
+                    </div>
+                  </header>
+                                <!-- Stages List -->
               <div class="stages-timeline">
                 <div class="timeline-line"></div>
 
@@ -774,7 +603,7 @@
                             <div class="stage-title-row">
                               <h4 dir="auto">{{ stage.title }}</h4>
                               @if (stage.milestone) {
-                                <span class="milestone-badge"
+                                <span class="milestone-badge" dir="auto"
                                   ><mat-icon>emoji_events</mat-icon>
                                   {{ stage.milestone.title }}</span
                                 >
@@ -830,7 +659,7 @@
                             @if (stage.description) {
                               <div class="stage-desc-box">
                                 <mat-icon>sticky_note_2</mat-icon>
-                                <div [innerHTML]="stage.description | markdown"></div>
+                                <div dir="auto" [innerHTML]="stage.description | markdown"></div>
                               </div>
                             }
 
@@ -873,7 +702,7 @@
 
                                     <div class="course-info">
                                       <div class="c-title-row">
-                                        <h5>{{ cn.customTitle || getCourseTitle(cn) }}</h5>
+                                        <h5 dir="auto">{{ cn.customTitle || getCourseTitle(cn) }}</h5>
                                         <span class="c-req-badge" [class.opt]="!cn.isRequired">
                                           <mat-icon>{{
                                             cn.isRequired ? 'star' : 'star_border'
@@ -929,8 +758,8 @@
                                   <span class="ms-label"
                                     ><mat-icon>emoji_events</mat-icon> نقطه عطف این مرحله</span
                                   >
-                                  <h6>{{ stage.milestone.title }}</h6>
-                                  <p>{{ stage.milestone.description }}</p>
+                                  <h6 dir="auto">{{ stage.milestone.title }}</h6>
+                                  <p dir="auto">{{ stage.milestone.description }}</p>
                                 </div>
                               </div>
                             }
@@ -955,7 +784,90 @@
                   </button>
                 </div>
               </div>
+                </section>
+              }
             }
+
+            <ng-template #graphNodeEditorDialog>
+              <div class="graph-node-dialog" dir="rtl">
+                <h2 mat-dialog-title>ویرایش گره یادگیری</h2>
+                <mat-dialog-content class="graph-node-dialog__content">
+                  <div class="graph-inspector graph-inspector--dialog" aria-label="ویژگی‌های گره انتخاب‌شده">
+
+                  @if (selectedGraphNode(); as selectedNode) {
+                    <div class="inspector-header">
+                      <div><span class="inspector-eyebrow">ویرایش گره</span><h4 dir="auto">{{ nodeTitle(selectedNode.node) }}</h4></div>
+                      <button type="button" class="graph-icon-btn" mat-dialog-close aria-label="بستن پنجره ویرایش"><mat-icon>close</mat-icon></button>
+                    </div>
+                    <label class="graph-field"><span>عنوان</span><input class="input" [value]="selectedNode.node.title || ''" maxlength="200" dir="auto" (change)="updateNodeField(selectedNode.nodeKey, 'title', $any($event.target).value)" /></label>
+                    <label class="graph-field"><span>نوع گره</span>
+                      <select class="select" [value]="selectedNode.node.nodeType || 'SKILL'" (change)="updateNodeField(selectedNode.nodeKey, 'nodeType', $any($event.target).value)">
+                        <option value="FUNDAMENTAL">پایه</option><option value="SKILL">مهارت</option><option value="TOPIC">موضوع</option><option value="PROJECT">پروژه</option><option value="MILESTONE">نقطه عطف</option><option value="OPTIONAL">اختیاری</option><option value="SPECIALIZATION">تخصص</option>
+                      </select>
+                    </label>
+                    <label class="graph-field"><span>توضیحات</span><textarea class="textarea" rows="3" maxlength="5000" dir="auto" [value]="selectedNode.node.description || ''" (change)="updateNodeField(selectedNode.nodeKey, 'description', $any($event.target).value)"></textarea></label>
+                    <label class="graph-field"><span>زمان تخمینی (دقیقه)</span><input class="input" type="number" min="0" max="525600" [value]="nodeDurationMinutes(selectedNode.node)" (change)="updateNodeDuration(selectedNode.nodeKey, $any($event.target).value)" /></label>
+                    <label class="graph-field"><span>مرحله</span><select class="select" [value]="selectedNode.stageIndex" (change)="moveSelectedNode($event, selectedNode.nodeKey)">@for (stage of stages(); track getStageId(stage); let stageIndex = $index) { <option [value]="stageIndex">{{ stage.title }}</option> }</select></label>
+                    <div class="graph-switches">
+                      <label><input type="checkbox" [checked]="selectedNode.node.isRequired" (change)="updateNodeField(selectedNode.nodeKey, 'isRequired', $any($event.target).checked)" /> گره اجباری</label>
+                      <label><input type="checkbox" [checked]="selectedNode.node.requiresCourse" (change)="updateNodeField(selectedNode.nodeKey, 'requiresCourse', $any($event.target).checked)" /> الزام انتخاب دوره</label>
+                      <label><input type="checkbox" [checked]="selectedNode.node.isPublished !== false" (change)="updateNodeField(selectedNode.nodeKey, 'isPublished', $any($event.target).checked)" /> فعال برای انتشار</label>
+                    </div>
+
+                    <div class="inspector-subsection">
+                      <div class="inspector-subsection-title"><strong>دوره‌های همایون</strong><button class="graph-tool-btn" (click)="openCoursePickerForSelectedNode()"><mat-icon>add</mat-icon> افزودن دوره</button></div>
+                      @if (nodeCourseLinks(selectedNode.node).length) {
+                        @for (link of nodeCourseLinks(selectedNode.node); track nodeCourseId(link)) {
+                          <div class="linked-course-row">
+                            <button class="linked-course-title" (click)="openNodeCourse(nodeCourseSlug(link))" [disabled]="!nodeCourseSlug(link)">{{ nodeCourseTitle(link) }}</button>
+                            <label title="دوره الزامی"><input type="checkbox" [checked]="link.isRequired" (change)="toggleNodeCourseRequired(selectedNode.nodeKey, nodeCourseId(link), $any($event.target).checked)" /> اجباری</label>
+                            <button class="graph-icon-btn graph-remove" (click)="removeNodeCourse(selectedNode.nodeKey, nodeCourseId(link))" aria-label="حذف دوره از گره"><mat-icon>close</mat-icon></button>
+                          </div>
+                        }
+                      } @else { <p class="inspector-empty">هنوز دوره‌ای به این گره متصل نیست.</p> }
+                    </div>
+
+                    <div class="inspector-subsection">
+                      <strong>پیش‌نیازها و شاخه‌ها</strong>
+                      @if (incomingGraphEdges(selectedNode.nodeKey).length) {
+                        @for (edge of incomingGraphEdges(selectedNode.nodeKey); track edge.fromKey + edge.optional) {
+                          <div class="prerequisite-row"><span>{{ graphNodeTitle(edge.fromKey) }} <small>{{ edge.optional ? 'اختیاری' : 'اجباری' }}</small></span><button class="graph-icon-btn graph-remove" (click)="removeGraphConnection(edge, $event)" aria-label="حذف پیش‌نیاز"><mat-icon>close</mat-icon></button></div>
+                        }
+                      } @else { <p class="inspector-empty">برای اتصال، حالت «اتصال» را روشن کنید و گره مبدأ سپس مقصد را انتخاب کنید.</p> }
+                    </div>
+
+                    <div class="inspector-subsection">
+                      <strong>اهداف یادگیری</strong>
+                      @for (value of selectedNode.node.learningObjectives || []; track value) { <div class="graph-list-row"><span>{{ value }}</span><button class="graph-icon-btn graph-remove" (click)="removeNodeListValue(selectedNode.nodeKey, 'learningObjectives', value)"><mat-icon>close</mat-icon></button></div> }
+                      <div class="graph-inline-add"><input class="input" [formControl]="newObjectiveControl" placeholder="افزودن هدف" dir="auto" (keydown.enter)="$event.preventDefault(); addNodeListValue(selectedNode.nodeKey, 'learningObjectives', newObjectiveControl)" /><button class="graph-icon-btn" (click)="addNodeListValue(selectedNode.nodeKey, 'learningObjectives', newObjectiveControl)"><mat-icon>add</mat-icon></button></div>
+                    </div>
+                    <div class="inspector-subsection">
+                      <strong>تمرین‌های عملی</strong>
+                      @for (value of selectedNode.node.practicalAssignments || []; track value) { <div class="graph-list-row"><span>{{ value }}</span><button class="graph-icon-btn graph-remove" (click)="removeNodeListValue(selectedNode.nodeKey, 'practicalAssignments', value)"><mat-icon>close</mat-icon></button></div> }
+                      <div class="graph-inline-add"><input class="input" [formControl]="newAssignmentControl" placeholder="افزودن تمرین" dir="auto" (keydown.enter)="$event.preventDefault(); addNodeListValue(selectedNode.nodeKey, 'practicalAssignments', newAssignmentControl)" /><button class="graph-icon-btn" (click)="addNodeListValue(selectedNode.nodeKey, 'practicalAssignments', newAssignmentControl)"><mat-icon>add</mat-icon></button></div>
+                    </div>
+                    <div class="inspector-subsection">
+                      <strong>معیارهای تکمیل</strong>
+                      @for (value of selectedNode.node.completionCriteria || []; track value) { <div class="graph-list-row"><span>{{ value }}</span><button class="graph-icon-btn graph-remove" (click)="removeNodeListValue(selectedNode.nodeKey, 'completionCriteria', value)"><mat-icon>close</mat-icon></button></div> }
+                      <div class="graph-inline-add"><input class="input" [formControl]="newCriteriaControl" placeholder="افزودن معیار" dir="auto" (keydown.enter)="$event.preventDefault(); addNodeListValue(selectedNode.nodeKey, 'completionCriteria', newCriteriaControl)" /><button class="graph-icon-btn" (click)="addNodeListValue(selectedNode.nodeKey, 'completionCriteria', newCriteriaControl)"><mat-icon>add</mat-icon></button></div>
+                    </div>
+                    <div class="inspector-subsection">
+                      <strong>منابع خارجی</strong>
+                      @for (resource of selectedNode.node.externalResources || []; track resource.url) { <div class="graph-list-row"><a [href]="resource.url" target="_blank" rel="noopener noreferrer">{{ resource.title }}</a><button class="graph-icon-btn graph-remove" (click)="removeNodeResource(selectedNode.nodeKey, resource.url)"><mat-icon>close</mat-icon></button></div> }
+                      <div class="graph-resource-add"><input class="input" [formControl]="newResourceTitleControl" placeholder="عنوان منبع" dir="auto" /><input class="input" [formControl]="newResourceUrlControl" placeholder="https://example.com" dir="ltr" /><button class="graph-tool-btn" (click)="addNodeResource(selectedNode.nodeKey)"><mat-icon>add</mat-icon> افزودن منبع</button></div>
+                    </div>
+                  } @else {
+                    <div class="inspector-no-selection"><mat-icon>touch_app</mat-icon><strong>گره‌ای انتخاب نشده است</strong><p>برای دیدن جزئیات، یک گره روی بوم انتخاب کنید.</p></div>
+                  }
+
+                  </div>
+                </mat-dialog-content>
+                <mat-dialog-actions align="end">
+                  <span class="graph-node-dialog__autosave"><mat-icon>cloud_done</mat-icon> تغییرات به‌صورت خودکار ذخیره می‌شوند</span>
+                  <button type="button" class="graph-tool-btn" mat-dialog-close>بستن</button>
+                </mat-dialog-actions>
+              </div>
+            </ng-template>
           </div>
         }
 
