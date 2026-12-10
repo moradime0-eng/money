@@ -37,14 +37,46 @@ export interface ICourseRef {
   };
 }
 
-export interface ICourseNode {
-  _id?: string;
-  id?: string;
+export interface IRelatedPathCourse {
   course: ICourseRef | string;
   order: number;
   isRequired: boolean;
+}
+
+export type LearningNodeType =
+  | 'FUNDAMENTAL'
+  | 'SKILL'
+  | 'TOPIC'
+  | 'PROJECT'
+  | 'MILESTONE'
+  | 'OPTIONAL'
+  | 'SPECIALIZATION';
+export type LearningNodeStatus = 'LOCKED' | 'AVAILABLE' | 'IN_PROGRESS' | 'COMPLETED' | 'SKIPPED';
+
+export interface ICourseNode {
+  _id?: string;
+  id?: string;
+  nodeKey?: string;
+  nodeType?: LearningNodeType;
+  title?: string;
+  slug?: string;
+  description?: string;
+  course?: ICourseRef | string | null;
+  relatedCourses?: IRelatedPathCourse[];
+  order: number;
+  isRequired: boolean;
   prerequisites: string[];
+  optionalPrerequisites?: string[];
   estimatedDuration: number;
+  difficulty?: 'beginner' | 'intermediate' | 'advanced';
+  learningObjectives?: string[];
+  externalResources?: Array<{ title: string; url: string; kind?: string }>;
+  practicalAssignments?: string[];
+  completionCriteria?: string[];
+  requiresCourse?: boolean;
+  isPublished?: boolean;
+  branchKey?: string;
+  position?: { x: number; y: number };
   customTitle?: string;
   customDescription?: string;
 }
@@ -56,6 +88,8 @@ export interface IStage {
   icon: string;
   color: string;
   order: number;
+  branchKey?: string;
+  branchTitle?: string;
   courses: ICourseNode[];
   milestone?: {
     title: string;
@@ -79,9 +113,13 @@ export interface ILearningPath {
   category?: any;
   tags: string[];
   targetAudience: string[];
+  requiredKnowledge?: string[];
   learningOutcomes: string[];
   estimatedTotalDuration: number;
   totalCourses: number;
+  revision?: number;
+  publishedVersion?: number;
+  versionUnavailable?: boolean;
   status: 'draft' | 'published' | 'archived';
   publishedAt?: Date;
   enrolledStudents: number;
@@ -107,6 +145,14 @@ export interface ILearningPathEnrollment {
     completedAt: Date;
     grade?: number;
   }>;
+  nodeProgress?: Array<{
+    nodeKey: string;
+    status: LearningNodeStatus;
+    startedAt?: Date;
+    completedAt?: Date;
+    lastAccessedAt?: Date;
+  }>;
+  learningPathVersion?: number;
   currentStageIndex: number;
   currentCourse?: any;
   status: 'active' | 'completed' | 'paused' | 'abandoned';
@@ -234,8 +280,8 @@ export class LearningPathService {
     return this.api.delete(`${this.base}/${id}`);
   }
 
-  publish(id: string): Observable<any> {
-    return this.api.patch(`${this.base}/${id}/publish`, {}).pipe(
+  publish(id: string, revision?: number): Observable<any> {
+    return this.api.patch(`${this.base}/${id}/publish`, { revision }).pipe(
       tap((res: any) => this.currentPath.set(res.data)),
     );
   }
@@ -255,6 +301,22 @@ export class LearningPathService {
     return this.api.get(`${this.base}/${id}/preview`).pipe(
       tap((res: any) => this.currentPath.set(res.data)),
     );
+  }
+
+  validateDraft(id: string): Observable<any> {
+    return this.api.get(`${this.base}/${id}/validate`);
+  }
+
+  getVersions(id: string): Observable<any> {
+    return this.api.get(`${this.base}/${id}/versions`);
+  }
+
+  rollbackVersion(id: string, version: number, revision?: number): Observable<any> {
+    return this.api.post(`${this.base}/${id}/versions/${version}/rollback`, { revision });
+  }
+
+  startNode(pathId: string, nodeKey: string): Observable<any> {
+    return this.api.post(`${this.base}/${pathId}/nodes/${encodeURIComponent(nodeKey)}/start`, {});
   }
 
   addStage(pathId: string, stage: Partial<IStage>): Observable<any> {

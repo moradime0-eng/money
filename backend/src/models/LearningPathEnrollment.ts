@@ -9,6 +9,14 @@ interface ICompletedCourse {
   grade?: number;
 }
 
+export interface ILearningPathNodeProgress {
+  nodeKey: string;
+  status: 'LOCKED' | 'AVAILABLE' | 'IN_PROGRESS' | 'COMPLETED' | 'SKIPPED';
+  startedAt?: Date;
+  completedAt?: Date;
+  lastAccessedAt?: Date;
+}
+
 export interface ILearningPathEnrollment extends Document {
   _id: Types.ObjectId;
   user: Types.ObjectId;
@@ -16,6 +24,8 @@ export interface ILearningPathEnrollment extends Document {
 
   progress: number;
   completedCourses: ICompletedCourse[];
+  nodeProgress: ILearningPathNodeProgress[];
+  learningPathVersion?: number;
   currentStageIndex: number;
   currentCourse?: Types.ObjectId;
 
@@ -51,6 +61,21 @@ const CompletedCourseSchema = new Schema<ICompletedCourse>(
   { _id: false },
 );
 
+const NodeProgressSchema = new Schema<ILearningPathNodeProgress>(
+  {
+    nodeKey: { type: String, required: true, trim: true, maxlength: 100 },
+    status: {
+      type: String,
+      enum: ['LOCKED', 'AVAILABLE', 'IN_PROGRESS', 'COMPLETED', 'SKIPPED'],
+      required: true,
+    },
+    startedAt: Date,
+    completedAt: Date,
+    lastAccessedAt: Date,
+  },
+  { _id: false },
+);
+
 const LearningPathEnrollmentSchema = new Schema<ILearningPathEnrollment>(
   {
     user: {
@@ -69,7 +94,10 @@ const LearningPathEnrollmentSchema = new Schema<ILearningPathEnrollment>(
       min: 0,
       max: 100,
     },
+    // `completedCourses` is a compatibility cache; Enrollment.isCompleted is authoritative.
     completedCourses: [CompletedCourseSchema],
+    nodeProgress: { type: [NodeProgressSchema], default: [] },
+    learningPathVersion: { type: Number, min: 1 },
     currentStageIndex: {
       type: Number,
       default: 0,

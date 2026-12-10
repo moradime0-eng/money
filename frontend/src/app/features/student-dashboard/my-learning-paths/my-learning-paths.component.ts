@@ -128,8 +128,9 @@ import { FaNumPipe } from '../../../shared/pipes/fa-num.pipe';
                 <article class="mcard">
                   <a
                     class="mcard__cover"
-                    [routerLink]="['/learning-paths', lp.slug]"
-                    [attr.aria-label]="lp.title">
+                    [routerLink]="lp.versionUnavailable ? null : ['/learning-paths', lp.slug]"
+                    [attr.aria-label]="lp.title"
+                    [attr.aria-disabled]="lp.versionUnavailable || null">
                     @if (lp.coverImage) {
                       <img [src]="lp.coverImage" [alt]="lp.title" loading="lazy" />
                     } @else {
@@ -147,6 +148,12 @@ import { FaNumPipe } from '../../../shared/pipes/fa-num.pipe';
                     <h3 class="mcard__title">{{ lp.title }}</h3>
                     @if (lp.shortDescription) {
                       <p class="mcard__desc">{{ lp.shortDescription }}</p>
+                    }
+                    @if (lp.versionUnavailable) {
+                      <div class="mcard__archived-note">
+                        <mat-icon>warning</mat-icon>
+                        نسخه ثبت‌نام شما در دسترس نیست؛ برای نمایش نسخه نادرست، ادامه مسیر غیرفعال شده است.
+                      </div>
                     }
 
                     <div class="mcard__progress">
@@ -177,16 +184,23 @@ import { FaNumPipe } from '../../../shared/pipes/fa-num.pipe';
                       </span>
                     </div>
 
-                    <a
-                      mat-flat-button
-                      color="primary"
-                      class="mcard__cta"
-                      [routerLink]="['/learning-paths', lp.slug]">
-                      <mat-icon>
-                        {{ enrollment.progress > 0 ? 'play_arrow' : 'how_to_reg' }}
-                      </mat-icon>
-                      {{ enrollment.progress > 0 ? 'ادامه' : 'شروع' }}
-                    </a>
+                    @if (!lp.versionUnavailable) {
+                      <a
+                        mat-flat-button
+                        color="primary"
+                        class="mcard__cta"
+                        [routerLink]="['/learning-paths', lp.slug]">
+                        <mat-icon>
+                          {{ enrollment.progress > 0 ? 'play_arrow' : 'how_to_reg' }}
+                        </mat-icon>
+                        {{ enrollment.progress > 0 ? 'ادامه' : 'شروع' }}
+                      </a>
+                    } @else {
+                      <button mat-stroked-button class="mcard__cta mcard__cta--disabled" disabled>
+                        <mat-icon>block</mat-icon>
+                        نسخه در دسترس نیست
+                      </button>
+                    }
                   </div>
                 </article>
                 }

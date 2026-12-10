@@ -3,6 +3,7 @@ import { authGuard } from './core/guards/auth.guard';
 import { unauthGuard } from './core/guards/unauth.guard';
 import { roleGuard } from './core/guards/role.guard';
 import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
+import { learningPathUnsavedChangesGuard } from './core/guards/learning-path-unsaved-changes.guard';
 
 export const routes: Routes = [
   // ==========================================
@@ -450,6 +451,7 @@ export const routes: Routes = [
       },
       {
         path: 'create',
+        canDeactivate: [learningPathUnsavedChangesGuard],
         loadComponent: () =>
           import('./features/admin/learning/learning-path-builder/learning-path-builder.component').then(
             (m) => m.LearningPathBuilderComponent,
@@ -457,6 +459,7 @@ export const routes: Routes = [
       },
       {
         path: ':id/edit',
+        canDeactivate: [learningPathUnsavedChangesGuard],
         loadComponent: () =>
           import('./features/admin/learning/learning-path-builder/learning-path-builder.component').then(
             (m) => m.LearningPathBuilderComponent,
