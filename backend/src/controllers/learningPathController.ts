@@ -671,7 +671,14 @@ export const getAllLearningPaths = asyncHandler(async (req: Request, res: Respon
     });
   };
 
-  if (category && isValidMongoId(category)) addSnapshotFilter('category', 'category', category);
+  const categoryId = cleanId(category);
+  if (categoryId) {
+    // `publishedSnapshot` is a Mixed field, so Mongoose cannot cast a query string
+    // at publishedSnapshot.category to ObjectId; match both the BSON id and legacy string form.
+    addSnapshotFilter('category', 'category', {
+      $in: [new Types.ObjectId(categoryId), categoryId],
+    });
+  }
   if (difficulty && ['beginner', 'intermediate', 'advanced', 'mixed'].includes(difficulty as string)) {
     addSnapshotFilter('difficulty', 'difficulty', difficulty);
   }

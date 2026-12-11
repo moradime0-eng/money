@@ -50,8 +50,12 @@
       </span>
       <!-- Courses -->
       <span class="meta-chip">
+        <mat-icon>account_tree</mat-icon>
+        {{ totalNodes() | faNum }} گره یادگیری
+      </span>
+      <span class="meta-chip">
         <mat-icon>school</mat-icon>
-        {{ totalCourses() | faNum }} دوره
+        {{ totalCourses() | faNum }} دورهٔ مرتبط
       </span>
       <!-- Duration -->
       <span class="meta-chip">
@@ -100,96 +104,79 @@
         }
       </div>
 
-      <!-- Roadmap Timeline -->
-      <div class="roadmap-section">
-        <p class="section-title">نقشه راه مسیر</p>
+      <!-- Interactive-roadmap preview -->
+      <section class="roadmap-section" aria-label="پیش‌نمایش نقشه راه">
+        <header class="roadmap-heading">
+          <div>
+            <span class="roadmap-eyebrow"><mat-icon>account_tree</mat-icon> نقشه راه</span>
+            <h3>مسیر یادگیری، مرحله‌به‌مرحله</h3>
+            <p>گره‌ها، دوره‌های متصل و نقطه‌های عطف را همان‌طور که در مسیر نهایی دیده می‌شوند مرور کنید.</p>
+          </div>
+          <span class="roadmap-total"><mat-icon>route</mat-icon>{{ totalNodes() | faNum }} گره</span>
+        </header>
 
-        <div class="timeline-container">
-          @if (data.stages && data.stages.length > 1) {
-            <div class="timeline-line"></div>
-          }
-
-          @for (stage of data.stages || []; track stage._id || $index; let i = $index) {
-            <div class="timeline-item animate-fade-in" [style.animation-delay]="i * 0.06 + 's'">
-              <!-- Stage Icon Node -->
-              <span class="stage-node-icon" [style.background]="stage.color || '#a435f0'">
-                {{ stage.icon || '📚' }}
-              </span>
-
-              <!-- Stage Card -->
-              <div class="stage-card">
-                <div class="stage-card-header">
-                  <p class="stage-card-title">{{ i + 1 | faNum }}. {{ stage.title }}</p>
-                  @if (stage.milestone) {
-                    <span class="milestone-pill">
-                      <mat-icon>emoji_events</mat-icon>
-                      {{ stage.milestone.title }}
-                    </span>
-                  }
-                </div>
+        @if (data.stages?.length) {
+          <div class="roadmap-map" role="list" aria-label="مرحله‌های مسیر یادگیری">
+            @for (stage of data.stages || []; track stage._id || $index; let i = $index; let last = $last) {
+              <article class="map-stage" role="listitem" [style.--stage-color]="stage.color || '#6c5ce7'">
+                <header class="map-stage__header">
+                  <span class="map-stage__icon">{{ stage.icon || '📚' }}</span>
+                  <div class="map-stage__title">
+                    <span>مرحلهٔ {{ i + 1 | faNum }}</span>
+                    <h4 dir="auto">{{ stage.title }}</h4>
+                    <small><mat-icon>account_tree</mat-icon>{{ (stage.courses.length || 0) | faNum }} گره</small>
+                  </div>
+                </header>
 
                 @if (stage.description) {
-                  <div class="stage-card-desc" [innerHTML]="stage.description | markdown"></div>
+                  <div class="map-stage__description" [innerHTML]="stage.description | markdown"></div>
                 }
 
-                <!-- Courses inside stage -->
-                <div class="courses-list">
-                  @for (cn of stage.courses; track cn._id || $index; let j = $index) {
-                    <div class="course-row">
-                      <!-- Thumb -->
-                      <div
-                        class="course-thumb"
-                        [style.background]="
-                          'linear-gradient(135deg, hsl(' +
-                          getCourseHue(cn) +
-                          ' 68% 52%), hsl(' +
-                          (getCourseHue(cn) + 38) +
-                          ' 72% 38%))'
-                        "
-                      >
-                        <span class="course-thumb-icon">{{ getCourseIcon(cn) }}</span>
+                <div class="map-stage__nodes">
+                  @for (node of stage.courses || []; track node.nodeKey || node._id || $index) {
+                    <article class="map-node" [class.is-optional]="!node.isRequired">
+                      <div class="map-node__top">
+                        <span class="map-node__type">{{ nodeTypeLabel(node.nodeType) }}</span>
+                        <span class="map-node__requirement">{{ node.isRequired ? 'اجباری' : 'اختیاری' }}</span>
                       </div>
-
-                      <!-- Details -->
-                      <div class="course-details">
-                        <p class="course-title">
-                          {{ getCourseTitle(cn) }}
-                          @if (!cn.isRequired) {
-                            <span class="optional-text">(اختیاری)</span>
+                      <h5 dir="auto">{{ getCourseTitle(node) }}</h5>
+                      @if (node.description || node.customDescription) {
+                        <p class="map-node__description" dir="auto">{{ node.description || node.customDescription }}</p>
+                      }
+                      @if (nodeCourseLinks(node).length) {
+                        <div class="map-node__courses">
+                          @for (link of nodeCourseLinks(node); track link.order) {
+                            <span><mat-icon>play_circle</mat-icon>{{ linkedCourseTitle(link) }}</span>
                           }
-                        </p>
-                        <p class="course-meta">
-                          <span
-                            ><mat-icon>schedule</mat-icon>
-                            {{ getCourseDuration(cn) | duration }}</span
-                          >
-                          <span
-                            ><mat-icon>play_circle</mat-icon>
-                            {{ getCourseLectures(cn) | faNum }} درس</span
-                          >
-                          <span class="amber"
-                            ><mat-icon>star</mat-icon> {{ getCourseRating(cn) | faNum }}</span
-                          >
-                        </p>
+                        </div>
+                      }
+                      <div class="map-node__meta">
+                        <span><mat-icon>schedule</mat-icon>{{ getCourseDuration(node) | duration }}</span>
+                        <span><mat-icon>school</mat-icon>{{ nodeCourseLinks(node).length | faNum }} دوره</span>
                       </div>
-
-                      <!-- Number -->
-                      <span class="course-number">{{ j + 1 | faNum }}</span>
-                    </div>
+                    </article>
                   }
-                  @if (!stage.courses || stage.courses.length === 0) {
-                    <p class="empty-courses">دوره‌ای هنوز اضافه نشده است</p>
+                  @if (!stage.courses.length) {
+                    <p class="map-stage__empty">هنوز گرهی به این مرحله اضافه نشده است.</p>
                   }
                 </div>
-              </div>
-            </div>
-          }
 
-          @if (!data.stages || data.stages.length === 0) {
-            <p class="empty-stages">ساختار مسیر هنوز تعریف نشده است</p>
-          }
-        </div>
-      </div>
+                @if (stage.milestone) {
+                  <div class="map-milestone">
+                    <span>{{ stage.milestone.badge || '🏆' }}</span>
+                    <div><small>نقطهٔ عطف</small><strong dir="auto">{{ stage.milestone.title }}</strong></div>
+                  </div>
+                }
+              </article>
+              @if (!last) {
+                <span class="map-connector" aria-hidden="true"><mat-icon>arrow_back</mat-icon></span>
+              }
+            }
+          </div>
+        } @else {
+          <div class="empty-stages"><mat-icon>alt_route</mat-icon><span>ساختار مرحله‌های مسیر هنوز تعریف نشده است.</span></div>
+        }
+      </section>
 
       <!-- Certificate Banner -->
       @if (data.hasCertificate) {

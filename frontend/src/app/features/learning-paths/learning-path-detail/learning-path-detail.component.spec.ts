@@ -65,6 +65,18 @@ describe('LearningPathDetailComponent roadmap progress', () => {
 
   afterEach(() => fixture.destroy());
 
+  it('counts roadmap nodes separately from their linked courses', () => {
+    const stages = stageGraph();
+    stages[0].courses.push({
+      nodeKey: 'practice', nodeType: 'TOPIC', title: 'تمرین مستقل', course: null, relatedCourses: [],
+      order: 2, isRequired: false, prerequisites: [], estimatedDuration: 120,
+    });
+    component.path.set({ _id: 'path-1', stages } as any);
+
+    expect(component.totalLearningNodes()).toBe(3);
+    expect(component.linkedCoursesCount()).toBe(2);
+  });
+
   it('selecting a node does not start or complete it', () => {
     component.path.set({ _id: 'path-1', stages: stageGraph() } as any);
     component.enrollment.set({ _id: 'enrollment-1' } as any);

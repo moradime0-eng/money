@@ -188,6 +188,28 @@
     </div>
   </div>
 
+  @if (categories().length) {
+    <section class="category-browser" aria-label="دسته‌بندی نقشه‌های یادگیری">
+      <div class="category-browser__intro">
+        <span class="category-browser__icon"><mat-icon>explore</mat-icon></span>
+        <div>
+          <strong>از کجا شروع می‌کنی؟</strong>
+          <span>مسیرها را بر اساس حوزهٔ یادگیری مرور کن.</span>
+        </div>
+      </div>
+      <div class="category-browser__chips" role="group" aria-label="فیلتر حوزهٔ یادگیری">
+        <button type="button" [class.is-active]="selectedCategory() === null" (click)="setCategory(null)">
+          <mat-icon>apps</mat-icon> همهٔ حوزه‌ها
+        </button>
+        @for (category of categories(); track category.id) {
+          <button type="button" [class.is-active]="selectedCategory() === category.id" (click)="setCategory(category.id)" [attr.aria-pressed]="selectedCategory() === category.id">
+            <span>{{ category.icon || '◦' }}</span>{{ category.name }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+
   <!-- ═══════════════════════════════════════════
        RESULT BAR
   ═══════════════════════════════════════════ -->
@@ -367,6 +389,9 @@
 
               @if (path.subtitle) {
                 <p class="pcard__subtitle">{{ path.subtitle }}</p>
+              }
+              @if (path.category?.name) {
+                <span class="pcard__category"><span>{{ path.category.icon || '◦' }}</span>{{ path.category.name }}</span>
               }
 
               <p class="pcard__desc">{{ path.shortDescription }}</p>

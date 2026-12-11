@@ -92,6 +92,10 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json",
+            "allowedHosts": [".e2b.app"]
+          },
           "configurations": {
             "production": {
               "buildTarget": "frontend:build:production"

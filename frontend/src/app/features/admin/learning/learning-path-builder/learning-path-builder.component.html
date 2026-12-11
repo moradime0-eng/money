@@ -373,8 +373,8 @@
             <div class="step-heading">
               <div class="heading-icon teal"><mat-icon>route</mat-icon></div>
               <div class="heading-text">
-                <h2>ساختار مسیر</h2>
-                <p>مسیر یادگیری را با چند گره ساده بسازید؛ جزئیات هر گره در پنجره ویرایش باز می‌شود.</p>
+                <h2>نقشه راه یادگیری</h2>
+                <p>مهارت‌ها، پروژه‌ها و منابع را به گره‌های روشن تبدیل کنید؛ سپس با پیش‌نیازها، ترتیب و شاخه‌های مسیر را مشخص کنید.</p>
               </div>
             </div>
 
@@ -390,8 +390,8 @@
             <section class="graph-authoring" aria-label="ویرایشگر نقشه یادگیری" dir="rtl">
               <header class="graph-authoring-header">
                 <div class="graph-authoring-intro">
-                  <h3><mat-icon>account_tree</mat-icon> نقشه مسیر</h3>
-                  <p>گره‌ها را جابه‌جا کنید؛ برای دیدن یا ویرایش جزئیات، گره را انتخاب کنید.</p>
+                  <h3><mat-icon>account_tree</mat-icon> نقشه راه</h3>
+                  <p>برای ساختاردهی، گره‌ها را روی بوم مرتب کنید؛ دابل‌کلیک برای ویرایش و اتصال برای تعریف پیش‌نیازهاست.</p>
                 </div>
 
                 @if (stages().length > 0) {
@@ -503,10 +503,14 @@
                       <marker id="graph-arrow-optional" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto" markerUnits="strokeWidth">
                         <path d="M 0 0 L 9 4.5 L 0 9 z" fill="#a294bf" />
                       </marker>
+                      <pattern id="admin-roadmap-grid" width="26" height="26" patternUnits="userSpaceOnUse">
+                        <circle class="graph-grid-dot" cx="1.5" cy="1.5" r="1.2" />
+                      </pattern>
                     </defs>
                     <rect class="graph-canvas-bg" [attr.x]="canvasViewBox().x" [attr.y]="canvasViewBox().y" [attr.width]="canvasViewBox().width" [attr.height]="canvasViewBox().height" />
+                    <rect class="graph-canvas-grid" [attr.x]="canvasViewBox().x" [attr.y]="canvasViewBox().y" [attr.width]="canvasViewBox().width" [attr.height]="canvasViewBox().height" fill="url(#admin-roadmap-grid)" />
                     @for (stage of stages(); track getStageId(stage); let stageIndex = $index) {
-                      <g class="graph-stage-lane" [attr.transform]="'translate(' + stageLaneX(stageIndex) + ',24)'">
+                      <g class="graph-stage-lane" [style.--lane-color]="stage.color || '#6c5ce7'" [attr.transform]="'translate(' + stageLaneX(stageIndex) + ',24)'">
                         <rect class="graph-lane-rect" x="0" y="0" [attr.width]="stageLaneWidth()" [attr.height]="canvasViewBox().height - 48" rx="20" />
                         <text class="graph-lane-number" x="18" y="27">{{ (stageIndex + 1) | faNum }}</text>
                         <text class="graph-lane-title" x="48" y="27" [attr.direction]="textDirection(stage.title)">{{ stage.title }}</text>
@@ -526,6 +530,7 @@
                         [class.connect-source]="connectFromKey() === item.nodeKey"
                         [class.search-muted]="graphSearchValue().trim() && !nodeMatchesSearch(item)"
                         [class.optional-node]="!item.node.isRequired"
+                        [attr.data-node-type]="item.node.nodeType || 'SKILL'"
                         [attr.transform]="'translate(' + nodePositionForDisplay(item).x + ',' + nodePositionForDisplay(item).y + ')'"
                         [attr.aria-label]="'گره ' + nodeTitle(item.node)"
                         [attr.aria-pressed]="isNodeSelected(item.nodeKey) || selectedNodeKey() === item.nodeKey"
@@ -538,10 +543,11 @@
                       >
                         <title>{{ nodeTitle(item.node) }} — {{ nodeTypeLabel(item.node.nodeType) }}</title>
                         <rect class="graph-node-card" x="-109" y="-42" width="218" height="84" rx="16" />
+                        <rect class="graph-node-accent" x="102" y="-27" width="3" height="54" rx="2" />
                         <circle class="graph-node-type-dot" cx="-88" cy="-20" r="5" />
                         <text class="graph-node-type" x="-76" y="-16">{{ nodeTypeLabel(item.node.nodeType) }}</text>
                         <text class="graph-node-title" x="0" y="8" text-anchor="middle" [attr.direction]="textDirection(nodeTitle(item.node))">{{ nodeTitle(item.node).length > 23 ? (nodeTitle(item.node).slice(0, 22) + '…') : nodeTitle(item.node) }}</text>
-                        <text class="graph-node-subtitle" x="0" y="28" text-anchor="middle">{{ nodeCourseLinks(item.node).length | faNum }} دوره · {{ item.node.isRequired ? 'اجباری' : 'اختیاری' }}</text>
+                        <text class="graph-node-subtitle" x="0" y="28" text-anchor="middle">{{ nodeCourseLinks(item.node).length | faNum }} دورهٔ متصل · {{ item.node.isRequired ? 'اجباری' : 'اختیاری' }}</text>
                         <circle class="graph-node-grip" cx="91" cy="-21" r="3" />
                         <circle class="graph-node-grip" cx="91" cy="-12" r="3" />
                         <circle class="graph-node-grip" cx="91" cy="-3" r="3" />
@@ -815,7 +821,7 @@
                     </div>
 
                     <div class="inspector-subsection">
-                      <div class="inspector-subsection-title"><strong>دوره‌های همایون</strong><button class="graph-tool-btn" (click)="openCoursePickerForSelectedNode()"><mat-icon>add</mat-icon> افزودن دوره</button></div>
+                      <div class="inspector-subsection-title"><strong>دوره‌های مرتبط</strong><button class="graph-tool-btn" (click)="openCoursePickerForSelectedNode()"><mat-icon>add</mat-icon> افزودن دوره</button></div>
                       @if (nodeCourseLinks(selectedNode.node).length) {
                         @for (link of nodeCourseLinks(selectedNode.node); track nodeCourseId(link)) {
                           <div class="linked-course-row">
