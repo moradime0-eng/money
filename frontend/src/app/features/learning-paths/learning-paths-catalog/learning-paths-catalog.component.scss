@@ -1643,3 +1643,111 @@
     animation: none !important;
   }
 }
+
+/* Browse paths by the same skill domains surfaced on roadmap.sh. */
+.category-browser {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 1280px;
+  margin: 1.05rem auto 0;
+  padding: 0 1.5rem;
+}
+
+.category-browser__intro {
+  display: flex;
+  flex: 0 0 205px;
+  align-items: center;
+  gap: 0.62rem;
+
+  > div { display: flex; min-width: 0; flex-direction: column; gap: 0.12rem; }
+  strong { color: var(--text-main); font-size: 0.79rem; font-weight: 900; }
+  span:not(.category-browser__icon) { color: var(--text-light); font-size: 0.65rem; line-height: 1.55; }
+}
+
+.category-browser__icon {
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--violet) 22%, var(--border-light));
+  border-radius: 0.78rem;
+  background: color-mix(in srgb, var(--violet) 10%, var(--bg-card));
+  color: var(--violet);
+
+  mat-icon { width: 19px; height: 19px; font-size: 19px; }
+}
+
+.category-browser__chips {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.42rem;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0.15rem 0.05rem 0.35rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+
+  button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.25rem;
+    padding: 0.4rem 0.72rem;
+    border: 1px solid var(--border-light);
+    border-radius: 999px;
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.68rem;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+
+    mat-icon { width: 15px; height: 15px; font-size: 15px; }
+    > span { display: grid; min-width: 15px; place-items: center; color: var(--violet); font-size: 0.85rem; }
+    &:hover { border-color: color-mix(in srgb, var(--violet) 42%, var(--border-light)); transform: translateY(-1px); }
+    &.is-active { border-color: var(--violet); background: var(--violet); color: #fff; box-shadow: 0 5px 13px color-mix(in srgb, var(--violet) 25%, transparent); }
+    &.is-active > span, &.is-active mat-icon { color: #fff; }
+  }
+}
+
+.pcard__category {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+  padding: 0.24rem 0.52rem;
+  border: 1px solid color-mix(in srgb, var(--pc-diff) 24%, var(--border-light));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pc-diff) 7%, var(--bg-card));
+  color: var(--text-muted);
+  font-size: 0.62rem;
+  font-weight: 800;
+
+  > span { color: var(--pc-diff); }
+}
+
+@media (max-width: 760px) {
+  .category-browser {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding-inline: 1rem;
+  }
+
+  .category-browser__intro { flex-basis: auto; }
+  .category-browser__chips { width: 100%; }
+}
+
+@media (max-width: 640px) {
+  .category-browser { margin-top: 0.8rem; }
+  .category-browser__intro strong { font-size: 0.74rem; }
+  .category-browser__intro span:not(.category-browser__icon) { font-size: 0.61rem; }
+  .category-browser__chips button { min-height: 2rem; padding: 0.34rem 0.6rem; font-size: 0.63rem; }
+}

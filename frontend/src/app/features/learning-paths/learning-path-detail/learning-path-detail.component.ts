@@ -174,6 +174,16 @@ export class LearningPathDetailComponent implements OnInit {
       })),
     ),
   );
+  readonly totalLearningNodes = computed(() => this.roadmapGraphNodes().length);
+  readonly linkedCoursesCount = computed(() => {
+    const linkedIds = new Set<string>();
+    for (const item of this.roadmapGraphNodes()) {
+      this.studentCourseLinks(item.node).forEach((link, index) => {
+        linkedIds.add(this.studentCourseId(link) || `${item.nodeKey}:${index}`);
+      });
+    }
+    return linkedIds.size || this.path()?.totalCourses || 0;
+  });
   readonly roadmapBranchOptions = computed(() => {
     const options = new Map<string, string>();
     for (const stage of this.path()?.stages || []) {
@@ -830,6 +840,10 @@ export class LearningPathDetailComponent implements OnInit {
 
   getStageDuration(stage: IStage): number {
     return (stage.courses || []).reduce((sum, cn) => sum + this.getCourseDuration(cn), 0);
+  }
+
+  getStageLinkedCourseCount(stage: IStage): number {
+    return (stage.courses || []).reduce((sum, node) => sum + this.studentCourseLinks(node).length, 0);
   }
 
   isStageCompleted(stage: IStage): boolean {

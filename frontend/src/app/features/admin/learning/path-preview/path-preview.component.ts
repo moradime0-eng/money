@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 
-import { IStage } from '../../../../services/learning-path.service';
+import { ICourseNode, IRelatedPathCourse, IStage, LearningNodeType } from '../../../../services/learning-path.service';
 import { DurationPipe } from '../../../../shared/pipes/duration.pipe';
 import { FaNumPipe } from '../../../../shared/pipes/fa-num.pipe';
 import { MarkdownPipe } from '../../../../shared/pipes/markdown.pipe';
@@ -39,17 +39,23 @@ export class PathPreviewComponent {
   readonly data: PathPreviewData = inject(MAT_DIALOG_DATA);
 
   // Computed statistics
-  readonly totalCourses = computed(() => {
-    return (this.data.stages || []).reduce((sum, s) => sum + (s.courses?.length || 0), 0);
-  });
+  readonly totalNodes = computed(() =>
+    (this.data.stages || []).reduce((sum, stage) => sum + (stage.courses?.length || 0), 0),
+  );
 
-  readonly totalDuration = computed(() => {
-    return (this.data.stages || []).reduce(
-      (sum, s) =>
-        sum + (s.courses?.reduce((cSum, c: any) => cSum + (c.estimatedDuration || 0), 0) || 0),
+  readonly totalCourses = computed(() =>
+    (this.data.stages || []).reduce(
+      (sum, stage) => sum + (stage.courses || []).reduce((count, node) => count + this.nodeCourseLinks(node).length, 0),
       0,
-    );
-  });
+    ),
+  );
+
+  readonly totalDuration = computed(() =>
+    (this.data.stages || []).reduce(
+      (sum, stage) => sum + (stage.courses || []).reduce((minutes, node) => minutes + this.getCourseDuration(node), 0),
+      0,
+    ),
+  );
 
   // Difficulty mapping matching React's DIFFICULTY_META
   readonly difficultyMeta: Record<string, { label: string; color: string; bg: string }> = {
@@ -64,36 +70,53 @@ export class PathPreviewComponent {
     return this.difficultyMeta[diff];
   }
 
-  // Helpers for template
-  getCourseTitle(courseNode: any): string {
-    return (
-      courseNode.customTitle ||
-      (typeof courseNode.course === 'object' ? courseNode.course.title : 'دوره آموزشی')
-    );
+  // Helpers for the read-only roadmap preview
+  nodeCourseLinks(node: ICourseNode): IRelatedPathCourse[] {
+    if (node.relatedCourses?.length) return node.relatedCourses;
+    return node.course ? [{ course: node.course, order: 0, isRequired: true }] : [];
   }
 
-  getCourseDuration(courseNode: any): number {
-    return courseNode?.estimatedDuration || 0;
+  linkedCourseTitle(link: IRelatedPathCourse): string {
+    return typeof link.course === 'object' ? link.course?.title || 'دوره آموزشی' : 'دوره آموزشی';
   }
 
-  getCourseLectures(courseNode: any): number {
-    return typeof courseNode.course === 'object'
-      ? courseNode.course.lectures || courseNode.course.totalLectures || 0
-      : 0;
+  private primaryCourse(node: ICourseNode) {
+    const link = this.nodeCourseLinks(node)[0];
+    return link && typeof link.course === 'object' ? link.course : null;
   }
 
-  getCourseRating(courseNode: any): number {
-    return typeof courseNode.course === 'object'
-      ? courseNode.course.averageRating || courseNode.course.rating || 0
-      : 0;
+  getCourseTitle(node: ICourseNode): string {
+    return String(node.title || node.customTitle || this.primaryCourse(node)?.title || 'گره یادگیری جدید');
   }
 
-  getCourseHue(courseNode: any): number {
-    return typeof courseNode.course === 'object' ? courseNode.course.hue || 210 : 210;
+  nodeTypeLabel(type?: LearningNodeType): string {
+    const labels: Record<LearningNodeType, string> = {
+      FUNDAMENTAL: 'پایه', SKILL: 'مهارت', TOPIC: 'موضوع', PROJECT: 'پروژه',
+      MILESTONE: 'نقطه عطف', OPTIONAL: 'اختیاری', SPECIALIZATION: 'تخصص',
+    };
+    return labels[type || 'SKILL'];
   }
 
-  getCourseIcon(courseNode: any): string {
-    return typeof courseNode.course === 'object' ? courseNode.course.icon || '📚' : '📚';
+  getCourseDuration(node: ICourseNode): number {
+    return node.estimatedDuration || this.primaryCourse(node)?.totalDuration || 0;
+  }
+
+  getCourseLectures(node: ICourseNode): number {
+    const course = this.primaryCourse(node);
+    return course?.lectures || course?.totalLectures || 0;
+  }
+
+  getCourseRating(node: ICourseNode): number {
+    const course = this.primaryCourse(node);
+    return course?.averageRating || course?.rating || 0;
+  }
+
+  getCourseHue(node: ICourseNode): number {
+    return this.primaryCourse(node)?.hue || 210;
+  }
+
+  getCourseIcon(node: ICourseNode): string {
+    return this.primaryCourse(node)?.icon || '📚';
   }
 
   close(): void {

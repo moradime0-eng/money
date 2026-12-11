@@ -34,6 +34,7 @@ import {
   ILearningPath,
   IPaginationMeta,
 } from '../../../services/learning-path.service';
+import { ApiService } from '../../../core/services/api.service';
 import { DurationPipe } from '../../../shared/pipes/duration.pipe';
 import { FaNumPipe } from '../../../shared/pipes/fa-num.pipe';
 import { ToastService } from '../../../core/services/toast.service';
@@ -52,8 +53,15 @@ interface CatalogQuery {
   page: number;
   search: string;
   difficulty?: DifficultyFilter;
+  category?: string;
   hasCertificate: boolean;
   sort: SortOption;
+}
+
+interface CatalogCategory {
+  id: string;
+  name: string;
+  icon?: string;
 }
 
 @Component({
@@ -74,6 +82,7 @@ interface CatalogQuery {
 })
 export class LearningPathsCatalogComponent implements OnInit, OnDestroy {
   private lpService = inject(LearningPathService);
+  private api = inject(ApiService);
   private platformId = inject(PLATFORM_ID);
   private toast = inject(ToastService);
   private readonly destroy$ = new Subject<void>();
@@ -90,6 +99,8 @@ export class LearningPathsCatalogComponent implements OnInit, OnDestroy {
 
   readonly searchQuery = signal('');
   readonly selectedDifficulty = signal<DifficultyFilter>('all');
+  readonly selectedCategory = signal<string | null>(null);
+  readonly categories = signal<CatalogCategory[]>([]);
   readonly requireCertificate = signal(false);
   readonly sortBy = signal<SortOption>('-createdAt');
   readonly page = signal(1);
@@ -100,6 +111,7 @@ export class LearningPathsCatalogComponent implements OnInit, OnDestroy {
     page: this.page(),
     search: this.searchQuery().trim(),
     difficulty: this.selectedDifficulty() === 'all' ? undefined : this.selectedDifficulty(),
+    category: this.selectedCategory() || undefined,
     hasCertificate: this.requireCertificate(),
     sort: this.sortBy(),
   }));
@@ -117,6 +129,7 @@ export class LearningPathsCatalogComponent implements OnInit, OnDestroy {
     () =>
       this.searchQuery().trim().length > 0 ||
       this.selectedDifficulty() !== 'all' ||
+      this.selectedCategory() !== null ||
       this.requireCertificate(),
   );
 
@@ -124,6 +137,7 @@ export class LearningPathsCatalogComponent implements OnInit, OnDestroy {
     let c = 0;
     if (this.searchQuery().trim()) c++;
     if (this.selectedDifficulty() !== 'all') c++;
+    if (this.selectedCategory()) c++;
     if (this.requireCertificate()) c++;
     return c;
   });
@@ -199,6 +213,7 @@ export class LearningPathsCatalogComponent implements OnInit, OnDestroy {
             a.page === b.page &&
             a.search === b.search &&
             a.difficulty === b.difficulty &&
+            a.category === b.category &&
             a.hasCertificate === b.hasCertificate &&
             a.sort === b.sort,
         ),
@@ -207,12 +222,7 @@ export class LearningPathsCatalogComponent implements OnInit, OnDestroy {
           this.error.set(false);
         }),
         switchMap((q) => {
-          const params: Record<string, any> = { page: q.page, limit: this.pageSize, sort: q.sort };
-          if (q.search) params['search'] = q.search;
-          if (q.difficulty) params['difficulty'] = q.difficulty;
-          if (q.hasCertificate) params['hasCertificate'] = 'true';
-
-          return this.lpService.getAll(params).pipe(
+          return this.lpService.getAll(this.toApiParams(q)).pipe(
             takeUntil(this.destroy$),
             catchError((err) => {
               this.paths.set([]);
@@ -225,7 +235,9 @@ export class LearningPathsCatalogComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$),
       )
       .subscribe((res: any) => {
-        this.paths.set(res?.data || []);
+        const paths: ILearningPath[] = res?.data || [];
+        this.paths.set(paths);
+        this.rememberCategories(paths);
         this.pagination.set(res?.pagination || null);
         this.totalCount.set(res?.pagination?.total ?? res?.data?.length ?? 0);
         this.loading.set(false);
@@ -237,6 +249,7 @@ export class LearningPathsCatalogComponent implements OnInit, OnDestroy {
       document.body.classList.add('lp-fullpage');
     }
     this.loadHeroStats();
+    this.loadCategories();
   }
 
   ngOnDestroy(): void {
@@ -245,6 +258,56 @@ export class LearningPathsCatalogComponent implements OnInit, OnDestroy {
     }
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  private loadCategories(): void {
+    this.api
+      .get<any[]>('/categories')
+      .pipe(
+        catchError(() => of({ data: [] } as any)),
+        takeUntil(this.destroy$),
+      )
+      .subscribe((res: any) => {
+        const categories: CatalogCategory[] = (res?.data || []).map((category: any) => ({
+          id: String(category?._id || category?.id || ''),
+          name: String(category?.name || '').trim(),
+          icon: category?.icon || undefined,
+        }));
+        this.rememberCategoryOptions(categories);
+      });
+  }
+
+  private rememberCategories(paths: ILearningPath[]): void {
+    const categories = paths.map((path) => {
+      const category = path.category && typeof path.category === 'object' ? path.category : null;
+      return {
+        id: String(category?._id || ''),
+        name: String(category?.name || '').trim(),
+        icon: category?.icon || undefined,
+      };
+    });
+    this.rememberCategoryOptions(categories);
+  }
+
+  private rememberCategoryOptions(categories: CatalogCategory[]): void {
+    const options = new Map(this.categories().map((category) => [category.id, category]));
+    for (const category of categories) {
+      if (category.id && category.name) options.set(category.id, category);
+    }
+    this.categories.set([...options.values()].sort((a, b) => a.name.localeCompare(b.name, 'fa')));
+  }
+
+  private toApiParams(query: CatalogQuery): Record<string, string | number> {
+    const params: Record<string, string | number> = {
+      page: query.page,
+      limit: this.pageSize,
+      sort: query.sort,
+    };
+    if (query.search) params['search'] = query.search;
+    if (query.difficulty) params['difficulty'] = query.difficulty;
+    if (query.category) params['category'] = query.category;
+    if (query.hasCertificate) params['hasCertificate'] = 'true';
+    return params;
   }
 
   private loadHeroStats(): void {
@@ -275,6 +338,12 @@ export class LearningPathsCatalogComponent implements OnInit, OnDestroy {
     this.page.set(1);
   }
 
+  setCategory(categoryId: string | null): void {
+    if (this.selectedCategory() === categoryId) return;
+    this.selectedCategory.set(categoryId);
+    this.page.set(1);
+  }
+
   toggleCertificate(): void {
     this.requireCertificate.update((v) => !v);
     this.page.set(1);
@@ -298,6 +367,7 @@ export class LearningPathsCatalogComponent implements OnInit, OnDestroy {
   clearFilters(): void {
     this.searchQuery.set('');
     this.selectedDifficulty.set('all');
+    this.selectedCategory.set(null);
     this.requireCertificate.set(false);
     this.sortBy.set('-createdAt');
     this.page.set(1);

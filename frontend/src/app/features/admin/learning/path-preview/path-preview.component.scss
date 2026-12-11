@@ -589,3 +589,225 @@ $font: var(--font-vazir), 'Vazirmatn', system-ui, sans-serif;
     color: var(--c-text-2);
   }
 }
+
+/* Roadmap preview matches the map-first learner experience. */
+.roadmap-section { margin-top: 0.25rem; }
+
+.roadmap-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 0.85rem;
+
+  h3 { margin: 0; color: $ink; font-size: 1rem; font-weight: 900; }
+  p { max-width: 48rem; margin: 0.24rem 0 0; color: $ink3; font-size: 0.7rem; line-height: 1.7; }
+}
+
+.roadmap-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.25rem;
+  color: $violet;
+  font-size: 0.65rem;
+  font-weight: 900;
+
+  mat-icon { width: 15px; height: 15px; font-size: 15px; }
+}
+
+.roadmap-total {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.36rem 0.6rem;
+  border: 1px solid $line;
+  border-radius: 999px;
+  background: $paper;
+  color: $ink2;
+  font-size: 0.65rem;
+  font-weight: 850;
+
+  mat-icon { width: 15px; height: 15px; color: $violet; font-size: 15px; }
+}
+
+.roadmap-map {
+  display: flex;
+  align-items: stretch;
+  gap: 0.55rem;
+  overflow-x: auto;
+  padding: 0.3rem 0.1rem 0.7rem;
+  direction: rtl;
+  scrollbar-color: #b8c0cf transparent;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+
+.map-stage {
+  display: flex;
+  flex: 0 0 min(270px, 76vw);
+  min-width: 235px;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.82rem;
+  border: 1px solid $line;
+  border-top: 3px solid var(--stage-color, $violet);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--stage-color, $violet) 4%, #fff), $card 42%);
+  box-shadow: 0 8px 26px -22px rgba($ink, 0.45);
+  scroll-snap-align: start;
+}
+
+.map-stage__header { display: flex; align-items: flex-start; gap: 0.6rem; }
+.map-stage__icon {
+  display: grid;
+  width: 2.45rem;
+  height: 2.45rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--stage-color, $violet) 25%, transparent);
+  border-radius: 0.78rem;
+  background: color-mix(in srgb, var(--stage-color, $violet) 12%, #fff);
+  font-size: 1.15rem;
+}
+
+.map-stage__title { min-width: 0; flex: 1; }
+.map-stage__title > span { color: var(--stage-color, $violet); font-size: 0.59rem; font-weight: 900; }
+.map-stage__title h4 { margin: 0.05rem 0 0.1rem; color: $ink; font-size: 0.82rem; font-weight: 900; line-height: 1.55; overflow-wrap: anywhere; }
+.map-stage__title small { display: inline-flex; align-items: center; gap: 0.2rem; color: $ink3; font-size: 0.59rem; font-weight: 700; mat-icon { width: 12px; height: 12px; font-size: 12px; } }
+.map-stage__description { color: $ink2; font-size: 0.65rem; line-height: 1.7; }
+.map-stage__description p { margin: 0; }
+
+.map-stage__nodes { display: flex; flex-direction: column; gap: 0.42rem; }
+.map-node {
+  min-width: 0;
+  padding: 0.62rem;
+  border: 1px solid $line;
+  border-inline-start: 3px solid var(--stage-color, $violet);
+  border-radius: 0.72rem;
+  background: $card;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+  &.is-optional { border-style: dashed; }
+  h5 { margin: 0.28rem 0 0; color: $ink; font-size: 0.72rem; font-weight: 850; line-height: 1.55; overflow-wrap: anywhere; }
+}
+
+.map-node__top { display: flex; align-items: center; justify-content: space-between; gap: 0.35rem; }
+.map-node__type, .map-node__requirement { color: $ink3; font-size: 0.56rem; font-weight: 800; }
+.map-node__type { color: var(--stage-color, $violet); }
+.map-node__requirement { padding: 0.12rem 0.35rem; border-radius: 99px; background: $paper; }
+.map-node__description { margin: 0.2rem 0 0; color: $ink3; font-size: 0.61rem; line-height: 1.7; }
+.map-node__courses { display: grid; gap: 0.22rem; margin-top: 0.4rem; }
+.map-node__courses span { display: flex; align-items: flex-start; gap: 0.25rem; color: $ink2; font-size: 0.6rem; line-height: 1.55; }
+.map-node__courses mat-icon { width: 13px; height: 13px; flex: 0 0 auto; color: $teal; font-size: 13px; }
+.map-node__meta { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.42rem; padding-top: 0.38rem; border-top: 1px solid $line; }
+.map-node__meta span { display: inline-flex; align-items: center; gap: 0.2rem; color: $ink3; font-size: 0.56rem; }
+.map-node__meta mat-icon { width: 12px; height: 12px; font-size: 12px; }
+.map-stage__empty { margin: 0; padding: 0.6rem; border: 1px dashed $line; border-radius: 0.65rem; color: $ink3; font-size: 0.65rem; text-align: center; }
+
+.map-connector {
+  display: grid;
+  flex: 0 0 1.7rem;
+  place-items: center;
+  align-self: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  margin-inline: -0.12rem;
+  border: 1px solid rgba($violet, 0.2);
+  border-radius: 50%;
+  background: rgba($violet, 0.12);
+  color: $violet;
+  mat-icon { width: 17px; height: 17px; font-size: 17px; }
+}
+
+.map-milestone {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  padding: 0.5rem;
+  border: 1px solid rgba($amber, 0.3);
+  border-radius: 0.7rem;
+  background: $amber-soft;
+  > span { font-size: 1.2rem; }
+  div { display: grid; gap: 0.08rem; min-width: 0; }
+  small { color: $amber; font-size: 0.54rem; font-weight: 900; }
+  strong { color: $ink; font-size: 0.64rem; overflow-wrap: anywhere; }
+}
+
+.empty-stages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 1.5rem 0.8rem;
+  border: 1px dashed $line;
+  border-radius: 0.85rem;
+  color: $ink3;
+  font-size: 0.7rem;
+  mat-icon { color: $violet; }
+}
+
+:host-context(.dark-theme) .roadmap-heading h3,
+:host-context(.dark-mode) .roadmap-heading h3,
+:host-context(.dark) .roadmap-heading h3,
+:host-context([data-theme='dark']) .roadmap-heading h3,
+:host-context(.dark-theme) .map-stage__title h4,
+:host-context(.dark-mode) .map-stage__title h4,
+:host-context(.dark) .map-stage__title h4,
+:host-context([data-theme='dark']) .map-stage__title h4,
+:host-context(.dark-theme) .map-node h5,
+:host-context(.dark-mode) .map-node h5,
+:host-context(.dark) .map-node h5,
+:host-context([data-theme='dark']) .map-node h5,
+:host-context(.dark-theme) .map-milestone strong,
+:host-context(.dark-mode) .map-milestone strong,
+:host-context(.dark) .map-milestone strong,
+:host-context([data-theme='dark']) .map-milestone strong { color: var(--c-text, #e8eaf0); }
+
+:host-context(.dark-theme) .roadmap-heading p,
+:host-context(.dark-mode) .roadmap-heading p,
+:host-context(.dark) .roadmap-heading p,
+:host-context([data-theme='dark']) .roadmap-heading p,
+:host-context(.dark-theme) .map-stage__description,
+:host-context(.dark-mode) .map-stage__description,
+:host-context(.dark) .map-stage__description,
+:host-context([data-theme='dark']) .map-stage__description,
+:host-context(.dark-theme) .map-node__courses span,
+:host-context(.dark-mode) .map-node__courses span,
+:host-context(.dark) .map-node__courses span,
+:host-context([data-theme='dark']) .map-node__courses span { color: var(--c-text-2, #a0a7b8); }
+
+:host-context(.dark-theme) .map-stage,
+:host-context(.dark-mode) .map-stage,
+:host-context(.dark) .map-stage,
+:host-context([data-theme='dark']) .map-stage {
+  border-color: var(--c-border, #2e3242);
+  border-top-color: var(--stage-color, #7577fa);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--stage-color, #7577fa) 10%, #21242f), #1a1d28 42%);
+}
+
+:host-context(.dark-theme) .map-stage__icon,
+:host-context(.dark-mode) .map-stage__icon,
+:host-context(.dark) .map-stage__icon,
+:host-context([data-theme='dark']) .map-stage__icon,
+:host-context(.dark-theme) .map-node,
+:host-context(.dark-mode) .map-node,
+:host-context(.dark) .map-node,
+:host-context([data-theme='dark']) .map-node { border-color: var(--c-border, #2e3242); background: var(--c-surface-alt, #21242f); }
+
+:host-context(.dark-theme) .map-node__requirement,
+:host-context(.dark-mode) .map-node__requirement,
+:host-context(.dark) .map-node__requirement,
+:host-context([data-theme='dark']) .map-node__requirement { background: var(--c-surface, #1a1d28); color: var(--c-text-2, #a0a7b8); }
+
+:host-context(.dark-theme) .map-node__meta,
+:host-context(.dark-mode) .map-node__meta,
+:host-context(.dark) .map-node__meta,
+:host-context([data-theme='dark']) .map-node__meta { border-color: var(--c-border, #2e3242); }
+
+@media (max-width: 540px) {
+  .roadmap-heading { align-items: flex-start; }
+  .map-stage { flex-basis: 82vw; min-width: 215px; }
+  .map-connector { flex-basis: 1.4rem; width: 1.4rem; height: 1.4rem; }
+}

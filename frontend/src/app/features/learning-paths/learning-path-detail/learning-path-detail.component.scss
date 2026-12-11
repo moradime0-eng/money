@@ -1811,3 +1811,56 @@ $radius-lg: 1.55rem;
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
+
+/* Roadmap-first hierarchy: the interactive map is the primary destination. */
+.col-main > .roadmap { order: -1; }
+
+.hero__stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.student-graph {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.2rem;
+  background: var(--surface);
+}
+
+.student-graph__viewport {
+  background-color: var(--graph-surface);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--text-light) 30%, transparent) 1px, transparent 1.2px);
+  background-size: 26px 26px;
+}
+
+.student-graph__grid-dot { fill: color-mix(in srgb, var(--text-light) 36%, transparent); }
+.student-graph__grid { pointer-events: none; }
+
+.student-graph__lane rect {
+  fill: color-mix(in srgb, var(--lane-color, #{$violet}) 3%, var(--graph-lane));
+  stroke: color-mix(in srgb, var(--lane-color, #{$violet}) 25%, var(--line));
+  stroke-dasharray: 0;
+}
+
+.student-graph__lane-index { fill: var(--lane-color, #{$violet}); }
+.student-graph__node-accent { fill: var(--node-accent, #{$violet}); }
+.student-graph__node.is-available .student-graph__node-accent { fill: #397bd0; }
+.student-graph__node.is-progress .student-graph__node-accent { fill: $amber; }
+.student-graph__node.is-completed .student-graph__node-accent { fill: $teal; }
+.student-graph__node.is-locked .student-graph__node-accent { fill: #8793a4; }
+
+.student-graph__node-card { stroke-width: 1.45; }
+.student-graph__node.is-selected .student-graph__node-card { stroke: $violet; }
+.student-graph__node.is-completed .student-graph__node-card { stroke: color-mix(in srgb, $teal 48%, var(--line-strong)); }
+.student-graph__node.is-progress .student-graph__node-card { stroke: color-mix(in srgb, $amber 55%, var(--line-strong)); }
+
+.curriculum { order: 2; }
+
+@media (max-width: 760px) {
+  .hero__stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (max-width: 420px) {
+  .hero__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1023px) {
+  .col-side { order: 1; }
+}
