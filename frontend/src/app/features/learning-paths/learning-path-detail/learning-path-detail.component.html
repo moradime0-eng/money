@@ -17,30 +17,25 @@
       </a>
     </div>
   } @else {
-    <!-- ═══════════════════════════════════════════
-     HERO — Simplified
-     ═══════════════════════════════════════════ -->
-    <header class="hero">
-      <div class="hero__bg">
-        @if (path()!.coverImage) {
-          <img [src]="path()!.coverImage" alt="" class="hero__img" />
-        } @else {
-          <div class="hero__fallback" [style.--hero-c]="currentDifficulty.color"></div>
-        }
-        <div class="hero__scrim"></div>
+    @if (path()!.coverImage) {
+      <div class="page__backdrop" aria-hidden="true">
+        <img [src]="path()!.coverImage" alt="" fetchpriority="high" />
       </div>
+    } @else {
+      <div class="page__backdrop page__backdrop--fallback" aria-hidden="true"></div>
+    }
+
+    <header class="hero">
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <a routerLink="/">خانه</a>
+        <mat-icon>chevron_left</mat-icon>
+        <a routerLink="/learning-paths">مسیرهای یادگیری</a>
+        <mat-icon>chevron_left</mat-icon>
+        <span aria-current="page" dir="auto">{{ path()!.title }}</span>
+      </nav>
 
       <div class="hero__inner">
-        @if (!path()!.coverImage) {
-          <!-- Content for fallback mode (no cover image) -->
-          <!-- breadcrumb -->
-          <nav class="crumbs" aria-label="مسیر صفحه">
-            <a routerLink="/">خانه</a>
-            <mat-icon>chevron_left</mat-icon>
-            <a routerLink="/learning-paths">مسیرهای یادگیری</a>
-          </nav>
-
-          <!-- badges -->
+        <div class="hero__copy">
           <div class="hero__badges">
             <span class="chip chip--diff" [style.background]="currentDifficulty.color">
               <mat-icon>{{ currentDifficulty.icon }}</mat-icon>
@@ -48,76 +43,72 @@
             </span>
             @if (path()!.hasCertificate) {
               <span class="chip chip--cert">
-                <mat-icon>workspace_premium</mat-icon> گواهینامه
+                <mat-icon>workspace_premium</mat-icon> گواهینامهٔ پایان مسیر
               </span>
             }
+            <span class="hero__eyebrow"><mat-icon>route</mat-icon> مسیر یادگیری</span>
           </div>
 
-          <!-- title -->
           <div class="hero__title-row">
-            <span class="hero__emoji">{{ path()!.icon || '🛤️' }}</span>
-            <h1 class="hero__title" dir="auto">{{ path()!.title }}</h1>
+            <span class="hero__emoji" aria-hidden="true">{{ path()!.icon || '🛤️' }}</span>
+            <div class="hero__title-copy">
+              <h1 class="hero__title" dir="auto">{{ path()!.title }}</h1>
+              @if (hasText(path()!.subtitle)) {
+                <p class="hero__sub" dir="auto">{{ plainText(path()!.subtitle) }}</p>
+              } @else if (hasText(path()!.shortDescription)) {
+                <p class="hero__sub" dir="auto">{{ plainText(path()!.shortDescription) }}</p>
+              }
+            </div>
           </div>
+        </div>
 
-          @if (hasText(path()!.subtitle)) {
-            <p class="hero__sub" dir="auto">{{ plainText(path()!.subtitle) }}</p>
-          } @else if (hasText(path()!.shortDescription)) {
-            <p class="hero__sub" dir="auto">{{ plainText(path()!.shortDescription) }}</p>
-          }
-
-          <!-- stats -->
-          <div class="hero__stats">
+        <div class="hero__summary">
+          <div class="hero__stats" aria-label="آمار مسیر">
             <div class="stat">
-              <span class="stat__v">{{ path()!.stages.length | faNum }}</span>
+              <strong class="stat__v">{{ path()!.stages.length | faNum }}</strong>
               <span class="stat__l"><mat-icon>layers</mat-icon> مرحله</span>
             </div>
             <div class="stat">
-              <span class="stat__v">{{ totalCoursesCount() | faNum }}</span>
+              <strong class="stat__v">{{ totalCoursesCount() | faNum }}</strong>
               <span class="stat__l"><mat-icon>school</mat-icon> دوره</span>
             </div>
             <div class="stat">
-              <span class="stat__v">{{ path()!.estimatedTotalDuration | duration }}</span>
-              <span class="stat__l"><mat-icon>schedule</mat-icon> محتوا</span>
+              <strong class="stat__v">{{ path()!.estimatedTotalDuration | duration }}</strong>
+              <span class="stat__l"><mat-icon>schedule</mat-icon> محتوای آموزشی</span>
             </div>
           </div>
-        } @else {
-          <!-- Minimal content for cover image mode -->
-          <div class="hero__title-row hero__title-row--cover">
-            <span class="hero__emoji">{{ path()!.icon || '🛤️' }}</span>
-            <h1 class="hero__title" dir="auto">{{ path()!.title }}</h1>
-          </div>
-        }
 
-        <!-- CTA - single primary action -->
-        <div class="hero__cta">
+          <div class="hero__cta">
+            @if (enrollment()) {
+              <a class="btn btn-primary btn-lg" routerLink="/dashboard/learning-paths">
+                <mat-icon>play_arrow</mat-icon> ادامهٔ یادگیری
+              </a>
+            } @else {
+              <button class="btn btn-primary btn-lg" (click)="enroll()" [disabled]="enrolling()">
+                @if (enrolling()) {
+                  <span class="spin-loader-sm"></span>
+                } @else {
+                  <mat-icon>rocket_launch</mat-icon>
+                }
+                شروع رایگان مسیر
+              </button>
+            }
+          </div>
+
           @if (enrollment()) {
-            <a class="btn btn-primary btn-lg" routerLink="/dashboard/learning-paths">
-              <mat-icon>play_arrow</mat-icon> ادامه یادگیری
-            </a>
+            <div class="hero__progress">
+              <div class="hp__top">
+                <span><mat-icon>trending_up</mat-icon> پیشرفت شما</span>
+                <strong>{{ overallProgress() | faNum }}٪</strong>
+              </div>
+              <div class="hp__bar">
+                <div class="hp__fill" [style.width.%]="overallProgress()"></div>
+              </div>
+            </div>
           } @else {
-            <button class="btn btn-primary btn-lg" (click)="enroll()" [disabled]="enrolling()">
-              @if (enrolling()) {
-                <span class="spin-loader-sm"></span>
-              } @else {
-                <mat-icon>rocket_launch</mat-icon>
-              }
-              شروع رایگان مسیر
-            </button>
+            <p class="hero__note"><mat-icon>all_inclusive</mat-icon> دسترسی کامل، رایگان و همیشگی</p>
           }
         </div>
-
-        <!-- progress (enrolled) - compact -->
-        @if (enrollment()) {
-          <div class="hero__progress">
-            <div class="hp__top">
-              <span><mat-icon>trending_up</mat-icon> پیشرفت شما</span>
-              <strong>{{ overallProgress() | faNum }}٪</strong>
-            </div>
-            <div class="hp__bar">
-              <div class="hp__fill" [style.width.%]="overallProgress()"></div>
-            </div>
-          </div>
-        }
       </div>
     </header>
 
@@ -362,165 +353,176 @@
             <div class="student-graph__legend"><span><i class="state-locked"></i> قفل‌شده</span><span><i class="state-available"></i> آماده</span><span><i class="state-progress"></i> در حال یادگیری</span><span><i class="state-completed"></i> تکمیل‌شده</span><span>خط‌چین = پیش‌نیاز اختیاری و غیرمسدودکننده</span></div>
           </section>
 
-          <div class="tl">
-            <span class="tl__line" aria-hidden="true"></span>
-
-            @for (stage of path()!.stages; track trackStage($index, stage); let i = $index; let last = $last) {
-              <article
-                class="tl__item"
-                [id]="'stage-' + i"
-                [style.--stage-c]="stage.color || '#a435f0'"
-                [class.is-done]="isStageCompleted(stage)"
-                [class.is-active]="activeStageIndex() === i">
-
-                <!-- node -->
-                <div class="node">
-                  <svg class="node__ring" viewBox="0 0 36 36" aria-hidden="true">
-                    <circle class="ring-bg" cx="18" cy="18" r="15.9" />
-                    <circle
-                      class="ring-fill"
-                      cx="18" cy="18" r="15.9"
-                      pathLength="100"
-                      [attr.stroke-dasharray]="100"
-                      [attr.stroke-dashoffset]="ringOffset(getStageProgress(stage))" />
-                  </svg>
-                  <span class="node__core">
-                    <span class="node__emoji">{{ stage.icon || '📚' }}</span>
-                  </span>
-                  <span class="node__num">{{ i + 1 | faNum }}</span>
-                  @if (isStageCompleted(stage)) {
-                    <span class="node__check"><mat-icon>check</mat-icon></span>
-                  }
-                </div>
-
-                <!-- card -->
-                <div class="stage">
-                  <button class="stage__head" (click)="toggleStage(i)" [attr.aria-expanded]="!isStageCollapsed(i)">
-                    <div class="stage__head-main">
-                      <div class="stage__title-row">
-                        <h3 dir="auto">{{ stage.title }}</h3>
-                        @if (enrollment() && getStageProgress(stage) > 0) {
-                          <span class="stage__pct">{{ getStageProgress(stage) | faNum }}٪</span>
-                        }
-                      </div>
-                      <div class="stage__meta">
-                        <span><mat-icon>school</mat-icon>{{ stage.courses.length | faNum }} دوره</span>
-                        <span><mat-icon>schedule</mat-icon>{{ getStageDuration(stage) | duration }}</span>
-                        @if (stage.milestone) {
-                          <span class="ms-tag"><mat-icon>emoji_events</mat-icon>نقطه عطف</span>
-                        }
-                      </div>
-                    </div>
-                    <span class="stage__toggle" [class.is-open]="!isStageCollapsed(i)">
-                      <mat-icon>expand_more</mat-icon>
-                    </span>
-                  </button>
-
-                  @if (!isStageCollapsed(i)) {
-                    <div class="stage__body">
-                      <!-- ✅ باگ رفع شد: HTML به‌جای متن خام رندر می‌شود -->
-                      @if (hasText(stage.description)) {
-                        <div class="stage__desc rich" dir="auto" [innerHTML]="stage.description | markdown"></div>
-                      }
-
-                      @if (stage.courses.length) {
-                        <ol class="clist">
-                          @for (cn of stage.courses; track trackCourse($index, cn); let j = $index) {
-                            <li>
-                              <a
-                                class="crow"
-                                [class.is-done]="isCourseCompleted(cn)"
-                                [class.is-link]="!!getCourseSlug(cn) && !isCourseNodeLocked(cn)"
-                                [attr.aria-disabled]="isCourseNodeLocked(cn) || null"
-                                [routerLink]="getCourseSlug(cn) && !isCourseNodeLocked(cn) ? ['/course', getCourseSlug(cn)] : null">
-
-                                <span class="crow__idx">{{ j + 1 | faNum }}</span>
-
-                                <span
-                                  class="crow__thumb"
-                                  [style.background]="
-                                    'linear-gradient(135deg, hsl(' + getCourseHue(cn) + ' 68% 54%), hsl(' +
-                                    (getCourseHue(cn) + 38) + ' 70% 40%))'">
-                                  @if (getCourseThumb(cn)) {
-                                    <img [src]="getCourseThumb(cn)" alt="" loading="lazy" />
-                                  } @else {
-                                    <span class="crow__emoji">{{ getCourseIcon(cn) }}</span>
-                                  }
-                                </span>
-
-                                <span class="crow__main">
-                                  <span class="crow__title" dir="auto">
-                                    {{ getCourseTitle(cn) }}
-                                    @if (!cn.isRequired) {
-                                      <span class="pill pill--opt">اختیاری</span>
-                                    }
-                                  </span>
-                                  <span class="crow__meta">
-                                    @if (getInstructorName(cn)) {
-                                      <span><mat-icon>person</mat-icon>{{ getInstructorName(cn) }}</span>
-                                    }
-                                    <span><mat-icon>schedule</mat-icon>{{ getCourseDuration(cn) | duration }}</span>
-                                    @if (getCourseLectures(cn)) {
-                                      <span><mat-icon>play_circle</mat-icon>{{ getCourseLectures(cn) | faNum }} درس</span>
-                                    }
-                                    @if (getCourseRating(cn)) {
-                                      <span class="is-amber"><mat-icon>star</mat-icon>{{ getCourseRating(cn) | faNum }}</span>
-                                    }
-                                  </span>
-                                </span>
-
-                                <span class="crow__end">
-                                  @if (isCourseCompleted(cn)) {
-                                    <mat-icon class="ok">check_circle</mat-icon>
-                                  } @else if (getCourseSlug(cn)) {
-                                    <mat-icon class="go">arrow_back</mat-icon>
-                                  }
-                                </span>
-                              </a>
-                            </li>
-                          }
-                        </ol>
-                      } @else {
-                        <p class="muted small">دوره‌ای برای این مرحله ثبت نشده است.</p>
-                      }
-
-                      <!-- milestone -->
-                      @if (stage.milestone) {
-                        <div class="ms">
-                          <span class="ms__badge">{{ stage.milestone.badge || '🏆' }}</span>
-                          <div class="ms__body">
-                            <span class="ms__label"><mat-icon>emoji_events</mat-icon> نقطه عطف این مرحله</span>
-                            <h4 dir="auto">{{ plainText(stage.milestone.title) }}</h4>
-                            @if (hasText(stage.milestone.description)) {
-                              <p dir="auto">{{ plainText(stage.milestone.description) }}</p>
-                            }
-                          </div>
-                        </div>
-                      }
-                    </div>
-                  }
-                </div>
-              </article>
-            }
-
-            <!-- finish node -->
-            <div class="tl__finish">
-              <div class="node node--finish">
-                <span class="node__core"><mat-icon>emoji_events</mat-icon></span>
+          <section class="curriculum" aria-label="جزئیات مراحل و دوره‌های مسیر">
+            <header class="curriculum__head">
+              <div>
+                <span class="eyebrow"><mat-icon>menu_book</mat-icon> برنامهٔ آموزشی</span>
+                <h3>جزئیات مرحله‌ها و دوره‌ها</h3>
+                <p>برای دیدن سرفصل‌ها و دوره‌های هر مرحله، آن را باز کنید.</p>
               </div>
-              <div class="finish-card">
-                <h3>🎉 پایان مسیر</h3>
-                <p>
-                  @if (path()!.hasCertificate) {
-                    با تکمیل همهٔ دوره‌های اجباری، گواهینامهٔ
-                    «{{ plainText(path()!.certificateTitle) || path()!.title }}» را دریافت می‌کنید.
-                  } @else {
-                    با تکمیل این مسیر، مهارت‌های لازم برای ورود به بازار کار را خواهید داشت.
-                  }
-                </p>
+              <span class="curriculum__count"><mat-icon>school</mat-icon>{{ totalCoursesCount() | faNum }} دوره</span>
+            </header>
+
+            <div class="tl">
+              <span class="tl__line" aria-hidden="true"></span>
+
+              @for (stage of path()!.stages; track trackStage($index, stage); let i = $index; let last = $last) {
+                <article
+                  class="tl__item"
+                  [id]="'stage-' + i"
+                  [style.--stage-c]="stage.color || '#a435f0'"
+                  [class.is-done]="isStageCompleted(stage)"
+                  [class.is-active]="activeStageIndex() === i">
+
+                  <!-- node -->
+                  <div class="node">
+                    <svg class="node__ring" viewBox="0 0 36 36" aria-hidden="true">
+                      <circle class="ring-bg" cx="18" cy="18" r="15.9" />
+                      <circle
+                        class="ring-fill"
+                        cx="18" cy="18" r="15.9"
+                        pathLength="100"
+                        [attr.stroke-dasharray]="100"
+                        [attr.stroke-dashoffset]="ringOffset(getStageProgress(stage))" />
+                    </svg>
+                    <span class="node__core">
+                      <span class="node__emoji">{{ stage.icon || '📚' }}</span>
+                    </span>
+                    <span class="node__num">{{ i + 1 | faNum }}</span>
+                    @if (isStageCompleted(stage)) {
+                      <span class="node__check"><mat-icon>check</mat-icon></span>
+                    }
+                  </div>
+
+                  <!-- card -->
+                  <div class="stage">
+                    <button class="stage__head" (click)="toggleStage(i)" [attr.aria-expanded]="!isStageCollapsed(i)">
+                      <div class="stage__head-main">
+                        <div class="stage__title-row">
+                          <h3 dir="auto">{{ stage.title }}</h3>
+                          @if (enrollment() && getStageProgress(stage) > 0) {
+                            <span class="stage__pct">{{ getStageProgress(stage) | faNum }}٪</span>
+                          }
+                        </div>
+                        <div class="stage__meta">
+                          <span><mat-icon>school</mat-icon>{{ stage.courses.length | faNum }} دوره</span>
+                          <span><mat-icon>schedule</mat-icon>{{ getStageDuration(stage) | duration }}</span>
+                          @if (stage.milestone) {
+                            <span class="ms-tag"><mat-icon>emoji_events</mat-icon>نقطه عطف</span>
+                          }
+                        </div>
+                      </div>
+                      <span class="stage__toggle" [class.is-open]="!isStageCollapsed(i)">
+                        <mat-icon>expand_more</mat-icon>
+                      </span>
+                    </button>
+
+                    @if (!isStageCollapsed(i)) {
+                      <div class="stage__body">
+                        <!-- ✅ باگ رفع شد: HTML به‌جای متن خام رندر می‌شود -->
+                        @if (hasText(stage.description)) {
+                          <div class="stage__desc rich" dir="auto" [innerHTML]="stage.description | markdown"></div>
+                        }
+
+                        @if (stage.courses.length) {
+                          <ol class="clist">
+                            @for (cn of stage.courses; track trackCourse($index, cn); let j = $index) {
+                              <li>
+                                <a
+                                  class="crow"
+                                  [class.is-done]="isCourseCompleted(cn)"
+                                  [class.is-link]="!!getCourseSlug(cn) && !isCourseNodeLocked(cn)"
+                                  [attr.aria-disabled]="isCourseNodeLocked(cn) || null"
+                                  [routerLink]="getCourseSlug(cn) && !isCourseNodeLocked(cn) ? ['/course', getCourseSlug(cn)] : null">
+
+                                  <span class="crow__idx">{{ j + 1 | faNum }}</span>
+
+                                  <span
+                                    class="crow__thumb"
+                                    [style.background]="
+                                      'linear-gradient(135deg, hsl(' + getCourseHue(cn) + ' 68% 54%), hsl(' +
+                                      (getCourseHue(cn) + 38) + ' 70% 40%))'">
+                                    @if (getCourseThumb(cn)) {
+                                      <img [src]="getCourseThumb(cn)" alt="" loading="lazy" />
+                                    } @else {
+                                      <span class="crow__emoji">{{ getCourseIcon(cn) }}</span>
+                                    }
+                                  </span>
+
+                                  <span class="crow__main">
+                                    <span class="crow__title" dir="auto">
+                                      {{ getCourseTitle(cn) }}
+                                      @if (!cn.isRequired) {
+                                        <span class="pill pill--opt">اختیاری</span>
+                                      }
+                                    </span>
+                                    <span class="crow__meta">
+                                      @if (getInstructorName(cn)) {
+                                        <span><mat-icon>person</mat-icon>{{ getInstructorName(cn) }}</span>
+                                      }
+                                      <span><mat-icon>schedule</mat-icon>{{ getCourseDuration(cn) | duration }}</span>
+                                      @if (getCourseLectures(cn)) {
+                                        <span><mat-icon>play_circle</mat-icon>{{ getCourseLectures(cn) | faNum }} درس</span>
+                                      }
+                                      @if (getCourseRating(cn)) {
+                                        <span class="is-amber"><mat-icon>star</mat-icon>{{ getCourseRating(cn) | faNum }}</span>
+                                      }
+                                    </span>
+                                  </span>
+
+                                  <span class="crow__end">
+                                    @if (isCourseCompleted(cn)) {
+                                      <mat-icon class="ok">check_circle</mat-icon>
+                                    } @else if (getCourseSlug(cn)) {
+                                      <mat-icon class="go">arrow_back</mat-icon>
+                                    }
+                                  </span>
+                                </a>
+                              </li>
+                            }
+                          </ol>
+                        } @else {
+                          <p class="muted small">دوره‌ای برای این مرحله ثبت نشده است.</p>
+                        }
+
+                        <!-- milestone -->
+                        @if (stage.milestone) {
+                          <div class="ms">
+                            <span class="ms__badge">{{ stage.milestone.badge || '🏆' }}</span>
+                            <div class="ms__body">
+                              <span class="ms__label"><mat-icon>emoji_events</mat-icon> نقطه عطف این مرحله</span>
+                              <h4 dir="auto">{{ plainText(stage.milestone.title) }}</h4>
+                              @if (hasText(stage.milestone.description)) {
+                                <p dir="auto">{{ plainText(stage.milestone.description) }}</p>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                </article>
+              }
+
+              <!-- finish node -->
+              <div class="tl__finish">
+                <div class="node node--finish">
+                  <span class="node__core"><mat-icon>emoji_events</mat-icon></span>
+                </div>
+                <div class="finish-card">
+                  <h3>🎉 پایان مسیر</h3>
+                  <p>
+                    @if (path()!.hasCertificate) {
+                      با تکمیل همهٔ دوره‌های اجباری، گواهینامهٔ
+                      «{{ plainText(path()!.certificateTitle) || path()!.title }}» را دریافت می‌کنید.
+                    } @else {
+                      با تکمیل این مسیر، مهارت‌های لازم برای ورود به بازار کار را خواهید داشت.
+                    }
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
+          </section>
         </section>
       </main>
 
